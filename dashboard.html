@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard – Garrita River Water Level Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body data-page="dashboard">
+  <div class="water-bg"><div class="wave"></div><div class="wave w2"></div></div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="scrim" id="scrim"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu"><i data-lucide="menu"></i></button>
+        <div class="topbar-title">
+          <h1>Dashboard</h1>
+          <p class="muted" id="topLocation">Garrita River</p>
+        </div>
+        <div class="topbar-right">
+          <span class="live-pill" id="livePill"><span class="dot"></span><span id="liveText">Connecting…</span></span>
+          <span class="clock" id="clock"></span>
+        </div>
+      </header>
+
+      <!-- Warning / Critical alert panel -->
+      <section id="alertPanel" class="alert-panel hidden" role="alert">
+        <div class="alert-icon" id="alertIcon"></div>
+        <div><strong id="alertTitle"></strong><p id="alertText"></p></div>
+      </section>
+
+      <section class="grid">
+        <!-- Gauge -->
+        <article class="card gauge-card span-5" id="gaugeCard" data-status="none">
+          <div class="card-head"><span class="card-title">Current Water Level</span></div>
+          <div class="gauge-wrap">
+            <svg class="gauge" viewBox="0 0 200 120" role="img" aria-label="Water level gauge">
+              <path id="zoneNormal"   class="g-zone z-normal"   d="M20 100 A80 80 0 0 1 180 100" pathLength="100" />
+              <path id="zoneWarning"  class="g-zone z-warning"  d="M20 100 A80 80 0 0 1 180 100" pathLength="100" />
+              <path id="zoneCritical" class="g-zone z-critical" d="M20 100 A80 80 0 0 1 180 100" pathLength="100" />
+              <path id="gaugeValue"   class="g-value" d="M20 100 A80 80 0 0 1 180 100" pathLength="100" stroke-dasharray="0 100" />
+              <g id="gaugeTicks"></g>
+            </svg>
+            <div class="gauge-readout">
+              <span class="value" id="levelValue">--</span>
+              <span class="unit">meters</span>
+            </div>
+          </div>
+          <p class="stale-note hidden" id="staleNote">Sensor offline. Showing the last known value.</p>
+        </article>
+
+        <!-- Right column -->
+        <div class="span-7 stack">
+          <article class="card" id="statusCard" data-status="none">
+            <div class="card-head"><span class="card-title">Water-Level Status</span></div>
+            <div class="status-hero" id="statusHero">
+              <div class="status-icon" id="statusIcon"><i data-lucide="radio-tower"></i></div>
+              <div>
+                <div class="status-label" id="statusLabel">No data yet</div>
+                <div class="status-desc" id="statusDesc">Waiting for the first reading from the sensor.</div>
+              </div>
+            </div>
+          </article>
+
+          <div class="mini-grid">
+            <article class="card mini" id="sensorCard" data-status="none">
+              <div class="mini-icon" id="sensorIcon"><i data-lucide="wifi-off"></i></div>
+              <div>
+                <p class="card-title">Sensor Connection</p>
+                <p class="mini-value" id="sensorState">Checking…</p>
+                <p class="muted small" id="sensorDetail">–</p>
+              </div>
+            </article>
+            <article class="card mini">
+              <div class="mini-icon"><i data-lucide="clock"></i></div>
+              <div>
+                <p class="card-title">Latest Reading</p>
+                <p class="mini-value" id="latestTime" style="font-size:.95rem">–</p>
+                <p class="muted small">Philippine Time</p>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Chart -->
+        <article class="card span-8">
+          <div class="card-head">
+            <span class="card-title">Water-Level Trend</span>
+            <div class="seg" id="rangeSeg">
+              <button data-range="1" class="active">1 hr</button>
+              <button data-range="6">6 hr</button>
+              <button data-range="24">24 hr</button>
+            </div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-empty hidden" id="chartEmpty">No readings in this period.</div>
+            <canvas id="trendChart"></canvas>
+          </div>
+        </article>
+
+        <!-- Location + thresholds -->
+        <article class="card span-4">
+          <div class="card-head"><span class="card-title">Monitoring Location</span></div>
+          <div class="info-list">
+            <div class="info-row"><small>Site</small><span id="locName">–</span></div>
+            <div class="info-row"><small>Coordinates</small><span id="locCoords">Not set</span></div>
+            <div class="info-row">
+              <small>Status Thresholds</small>
+              <div class="legend-row"><i class="sw" style="background:var(--normal)"></i><span id="thNormal">–</span></div>
+              <div class="legend-row"><i class="sw" style="background:var(--warning)"></i><span id="thWarning">–</span></div>
+              <div class="legend-row"><i class="sw" style="background:var(--critical)"></i><span id="thCritical">–</span></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Recent readings -->
+        <article class="card span-12">
+          <div class="card-head">
+            <span class="card-title">Recent Water-Level Readings</span>
+            <a href="records.html" class="btn btn-ghost" style="padding:6px 12px;font-size:.8rem">View all</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date &amp; Time</th><th>Water Level (m)</th><th>Status</th></tr></thead>
+              <tbody id="recentBody"><tr class="empty-row"><td colspan="3">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.441.0/dist/umd/lucide.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Create Account – Garrita River Water Level Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body data-page="register">
+  <div class="water-bg"><div class="wave"></div><div class="wave w2"></div></div>
+
+  <div class="center-page">
+    <div class="card login-card wide">
+      <h1>Create Account</h1>
+      <p class="sub">Your email is your login and also the address where alerts are sent if you turn on notifications in Settings.</p>
+
+      <div id="formError" class="form-error hidden" role="alert"></div>
+      <div id="formSuccess" class="form-success hidden" role="status"></div>
+
+      <form id="regForm" novalidate>
+        <div class="field">
+          <label for="fullName">Full Name</label>
+          <div class="input-wrap">
+            <i data-lucide="user"></i>
+            <input id="fullName" type="text" placeholder="Enter your full name" autocomplete="name" maxlength="100" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="email">Email Address</label>
+          <div class="input-wrap">
+            <i data-lucide="mail"></i>
+            <input id="email" type="email" placeholder="Enter your email address" autocomplete="email" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <i data-lucide="lock"></i>
+            <input id="password" type="password" placeholder="Create a password" autocomplete="new-password" required />
+            <button type="button" class="suffix-btn" id="togglePw" aria-label="Show or hide password"><i data-lucide="eye"></i></button>
+          </div>
+          <ul class="pw-rules" id="pwRules"></ul>
+        </div>
+        <div class="field">
+          <label for="confirm">Confirm Password</label>
+          <div class="input-wrap">
+            <i data-lucide="lock"></i>
+            <input id="confirm" type="password" placeholder="Confirm your password" autocomplete="new-password" required />
+            <button type="button" class="suffix-btn" id="toggleConfirm" aria-label="Show or hide password"><i data-lucide="eye"></i></button>
+          </div>
+        </div>
+        <button type="submit" id="submitBtn" class="btn btn-primary btn-block">Create Account</button>
+      </form>
+      <p class="login-note">Already have an account? <a href="index.html">Login</a></p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.441.0/dist/umd/lucide.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/auth.js"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

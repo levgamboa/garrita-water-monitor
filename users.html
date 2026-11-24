@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>User Management – Garrita River Water Level Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body data-page="users">
+  <div class="water-bg"><div class="wave"></div><div class="wave w2"></div></div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="scrim" id="scrim"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu"><i data-lucide="menu"></i></button>
+        <div class="topbar-title">
+          <h1>User Management</h1>
+          <p class="muted">Registered accounts and email notification status</p>
+        </div>
+      </header>
+
+      <section class="stat-grid">
+        <article class="card mini">
+          <div class="mini-icon"><i data-lucide="users"></i></div>
+          <div><p class="card-title">Active accounts</p><p class="stat-value" id="statActive">–</p></div>
+        </article>
+        <article class="card mini">
+          <div class="mini-icon"><i data-lucide="archive"></i></div>
+          <div><p class="card-title">Archived accounts</p><p class="stat-value" id="statArchived">–</p></div>
+        </article>
+        <article class="card mini">
+          <div class="mini-icon"><i data-lucide="bell-ring"></i></div>
+          <div><p class="card-title">Email alerts ON</p><p class="stat-value" id="statOn">–</p></div>
+        </article>
+        <article class="card mini">
+          <div class="mini-icon"><i data-lucide="user-plus"></i></div>
+          <div><p class="card-title">Registered today</p><p class="stat-value" id="statToday">–</p></div>
+        </article>
+      </section>
+
+      <section class="card" style="margin-bottom:20px">
+        <form class="filters f3" id="filterForm">
+          <div class="field">
+            <label for="fSearch">Search</label>
+            <div class="input-wrap">
+              <i data-lucide="search"></i>
+              <input type="search" id="fSearch" placeholder="Email, name or user ID" autocomplete="off" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="fDate">Registered on</label>
+            <input class="plain" type="date" id="fDate" />
+          </div>
+          <div class="field">
+            <label for="fNotify">Email alerts</label>
+            <select class="plain" id="fNotify">
+              <option value="all">All users</option>
+              <option value="on">Alerts ON</option>
+              <option value="off">Alerts OFF</option>
+            </select>
+          </div>
+          <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Apply</button>
+            <button type="button" class="btn btn-ghost" id="resetBtn">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="seg" id="viewSeg">
+            <button type="button" data-view="active" class="active">Active accounts</button>
+            <button type="button" data-view="archived">Archived accounts</button>
+          </div>
+          <span class="muted small" id="summary">–</span>
+        </div>
+        <div class="table-wrap">
+          <table style="min-width:980px">
+            <thead id="usersHead"></thead>
+            <tbody id="usersBody"><tr class="empty-row"><td colspan="8">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <div class="muted small" id="rangeInfo">–</div>
+          <div class="page-size">
+            Rows per page
+            <select class="plain" id="pageSize">
+              <option>10</option><option selected>25</option><option>50</option>
+            </select>
+          </div>
+          <div class="pager" id="pager"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Archive / activate confirmation -->
+  <div class="modal-backdrop hidden" id="modal">
+    <div class="card modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 id="modalTitle">Archive this account?</h2>
+      <p class="muted" id="modalText"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancelBtn" type="button">Cancel</button>
+        <button class="btn btn-danger" id="confirmBtn" type="button">Archive account</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.441.0/dist/umd/lucide.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/users.js"></script>
+</body>
+</html>

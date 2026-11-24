@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Historical Records – Garrita River Water Level Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body data-page="records">
+  <div class="water-bg"><div class="wave"></div><div class="wave w2"></div></div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="scrim" id="scrim"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu"><i data-lucide="menu"></i></button>
+        <div class="topbar-title">
+          <h1>Historical Water Level Records</h1>
+          <p class="muted">All readings stored in the online database</p>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary" id="exportBtn"><i data-lucide="download"></i><span>Export CSV</span></button>
+        </div>
+      </header>
+
+      <section class="card" style="margin-bottom:20px">
+        <form class="filters" id="filterForm">
+          <div class="field">
+            <label for="fFrom">From date</label>
+            <input class="plain" type="date" id="fFrom" />
+          </div>
+          <div class="field">
+            <label for="fTo">To date</label>
+            <input class="plain" type="date" id="fTo" />
+          </div>
+          <div class="field">
+            <label for="fStatus">Status</label>
+            <select class="plain" id="fStatus">
+              <option value="">All statuses</option>
+              <option value="NORMAL">Normal</option>
+              <option value="WARNING">Warning – Level 1</option>
+              <option value="CRITICAL">Critical – Level 2</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fSearch">Search</label>
+            <div class="input-wrap">
+              <i data-lucide="search"></i>
+              <input type="search" id="fSearch" placeholder="e.g. 1.20 or warning" />
+            </div>
+          </div>
+          <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Apply</button>
+            <button type="button" class="btn btn-ghost" id="resetBtn">Reset</button>
+          </div>
+        </form>
+        <p class="filter-hint" id="filterHint"></p>
+      </section>
+
+      <section class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Time</th><th>Water Level (m)</th><th>Status</th></tr>
+            </thead>
+            <tbody id="recordsBody"><tr class="empty-row"><td colspan="4">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <div class="muted small" id="rangeInfo">–</div>
+          <div class="page-size">
+            Rows per page
+            <select class="plain" id="pageSize">
+              <option>10</option><option selected>25</option><option>50</option><option>100</option>
+            </select>
+          </div>
+          <div class="pager" id="pager"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.441.0/dist/umd/lucide.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/records.js"></script>
+</body>
+</html>
