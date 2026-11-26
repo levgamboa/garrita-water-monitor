@@ -228,7 +228,25 @@
     "Archived on": "Na-archive noong",
     "No archived accounts.": "Walang naka-archive na account.",
     "This account has been archived. Please contact the administrator.": "Na-archive ang account na ito. Makipag-ugnayan sa administrator.",
-    "This email is already registered. Please log in instead.": "Rehistrado na ang email na ito. Mag-login na lang."
+    "This email is already registered. Please log in instead.": "Rehistrado na ang email na ito. Mag-login na lang.",
+        "Export": "I-export",
+    "Export history": "I-export ang kasaysayan",
+    "Choose the period, then the exact day, week or month.": "Piliin ang panahon, at pagkatapos ang eksaktong araw, linggo o buwan.",
+    "1. Export for": "1. I-export para sa",
+    "Day": "Araw",
+    "Week": "Linggo",
+    "Month": "Buwan",
+    "2. Choose the day": "2. Piliin ang araw",
+    "2. Choose the week (pick any day in that week)": "2. Piliin ang linggo (pumili ng kahit anong araw sa linggong iyon)",
+    "2. Choose the month": "2. Piliin ang buwan",
+    "3. File type": "3. Uri ng file",
+    "Excel (.xlsx)": "Excel (.xlsx)",
+    "CSV": "CSV",
+    "Choose the period above.": "Piliin ang panahon sa itaas.",
+    "Download": "I-download",
+    "There are no records for this period.": "Walang talaan sa panahong ito.",
+    "Too many records. Choose a shorter period.": "Masyadong maraming talaan. Pumili ng mas maikling panahon.",
+    "The Excel library could not be loaded. Downloading CSV instead.": "Hindi na-load ang Excel library. CSV ang ida-download."
   };
 
   const PREFIXES = [
@@ -247,6 +265,7 @@
     ["Could not load the dashboard:", "Hindi ma-load ang dashboard:"],
     ["Could not archive:", "Hindi ma-archive:"],
     ["Could not activate:", "Hindi ma-activate:"],
+    ["Could not check the records:", "Hindi masuri ang mga talaan:"],
   ];
 
   const exact = (s) => (Object.prototype.hasOwnProperty.call(TL, s) ? TL[s] : s);

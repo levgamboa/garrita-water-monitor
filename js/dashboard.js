@@ -12,7 +12,8 @@
     range: 1,          
     chart: null,
     chartTimes: [],
-    lastConn: null
+    lastConn: null,
+    age: { seconds: null, at: 0 }
   };
 
   async function loadSettings() {
@@ -29,6 +30,18 @@
       .limit(RECENT_LIMIT);
     if (error) throw error;
     state.recent = data;
+  }
+
+    // Age of the last reading according to the SERVER clock (not the clock of this device)
+  async function loadAge() {
+    const { data, error } = await sb.rpc("reading_age_seconds");
+    if (error) { console.error("Could not read the reading age:", error.message); return; }
+    state.age = { seconds: data === null ? null : Number(data), at: performance.now() };
+  }
+
+  function currentAge() {
+    if (state.age.seconds === null) return null;
+    return state.age.seconds + (performance.now() - state.age.at) / 1000;
   }
 
   async function loadChart() {
@@ -153,15 +166,15 @@
     lucide.createIcons();
   }
 
+    // Runs every second so the "x seconds ago" text and online/offline status stay accurate
   function renderConnection() {
     const s = state.settings;
-    const latest = state.recent[0];
+    const age = currentAge();
     let conn, text, detail, icon, stat;
 
-    if (!latest || !s) {
+    if (age === null || !s) {
       conn = "none"; stat = "none"; text = "No data"; detail = "No readings received yet"; icon = "wifi-off";
     } else {
-      const age = (Date.now() - new Date(latest.created_at).getTime()) / 1000;
       const online = age <= Number(s.offline_after_seconds);
       conn = online ? "online" : "offline";
       stat = online ? "normal" : "critical";
@@ -269,7 +282,7 @@
   function onNewReading(row) {
     if (state.recent.some((r) => r.id === row.id)) return;   // ignore duplicates
     state.recent.unshift(row);
-    state.recent = state.recent.slice(0, RECENT_LIMIT);
+    state.age = { seconds: 0, at: performance.now() };   // a reading has just arrived    state.recent = state.recent.slice(0, RECENT_LIMIT);
     renderReading();
     renderRecent(true);
     renderConnection();
@@ -296,8 +309,7 @@
 
   async function refreshData() {
     try {
-      await Promise.all([loadSettings(), loadRecent()]);
-      renderAll();
+      await Promise.all([loadSettings(), loadRecent(), loadAge()]);      renderAll();
     } catch (err) {
       console.error(err);
       toast("Unable to refresh data: " + err.message, "error");

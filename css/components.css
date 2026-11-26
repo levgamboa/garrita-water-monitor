@@ -221,3 +221,11 @@ tr.new-row { animation: flash 1.6s ease; }
 .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1000px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px)  { .stat-grid { grid-template-columns: 1fr; } }
+
+/* ---- Export dialog ---- */
+.export-modal { max-width: 540px; }
+.exp-title { margin: 16px 0 8px; }
+.exp-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.exp-row select, .exp-row input { width: auto; flex: 1; min-width: 140px; }
+.progress-bar { height: 8px; border-radius: 999px; background: rgba(148, 197, 255, 0.15); overflow: hidden; margin-top: 14px; }
+.progress-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.2s; }

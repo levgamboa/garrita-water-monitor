@@ -26,7 +26,8 @@
           <p class="muted">All readings stored in the online database</p>
         </div>
         <div class="topbar-right">
-          <button class="btn btn-primary" id="exportBtn"><i data-lucide="download"></i><span>Export CSV</span></button>
+          <!-- Only the administrator sees this button -->
+          <button class="btn btn-primary hidden" id="exportBtn"><i data-lucide="download"></i><span>Export</span></button>
         </div>
       </header>
 
@@ -53,7 +54,7 @@
             <label for="fSearch">Search</label>
             <div class="input-wrap">
               <i data-lucide="search"></i>
-              <input type="search" id="fSearch" placeholder="e.g. 1.20 or warning" />
+              <input type="search" id="fSearch" placeholder="e.g. 6.5 or warning" />
             </div>
           </div>
           <div class="filter-actions">
@@ -68,7 +69,7 @@
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Date</th><th>Time</th><th>Water Level (m)</th><th>Status</th></tr>
+              <tr><th>Date</th><th>Time</th><th>Water Level (cm)</th><th>Status</th></tr>
             </thead>
             <tbody id="recordsBody"><tr class="empty-row"><td colspan="4">Loading…</td></tr></tbody>
           </table>
@@ -87,8 +88,54 @@
     </main>
   </div>
 
+  <!-- Export dialog (administrator only) -->
+  <div class="modal-backdrop hidden" id="exportModal">
+    <div class="card modal export-modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+      <h2 id="exportTitle">Export history</h2>
+      <p class="muted small">Choose the period, then the exact day, week or month.</p>
+
+      <p class="card-title exp-title">1. Export for</p>
+      <div class="seg" id="expMode">
+        <button type="button" data-mode="day" class="active">Day</button>
+        <button type="button" data-mode="week">Week</button>
+        <button type="button" data-mode="month">Month</button>
+      </div>
+
+      <p class="card-title exp-title" id="expPickTitle">2. Choose the day</p>
+      <div id="expDay" class="exp-row">
+        <input class="plain" type="date" id="expDate" aria-label="Day" />
+      </div>
+      <div id="expWeek" class="hidden">
+        <div class="exp-row"><input class="plain" type="date" id="expWeekDate" aria-label="Any day in the week" /></div>
+        <p class="help" id="expWeekHint"></p>
+      </div>
+      <div id="expMonthBox" class="exp-row hidden">
+        <select class="plain" id="expMonth" aria-label="Month"></select>
+        <select class="plain" id="expYear" aria-label="Year"></select>
+      </div>
+
+      <p class="card-title exp-title">3. File type</p>
+      <div class="seg" id="expFormat">
+        <button type="button" data-format="xlsx" class="active">Excel (.xlsx)</button>
+        <button type="button" data-format="csv">CSV</button>
+      </div>
+
+      <p class="help" id="expSummary" style="margin-top:16px">Choose the period above.</p>
+      <div id="expProgress" class="hidden">
+        <div class="progress-bar"><span id="expBar"></span></div>
+        <p class="help" id="expProgressText"></p>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="expCancel" type="button">Cancel</button>
+        <button class="btn btn-primary" id="expGo" type="button" disabled><i data-lucide="download"></i><span>Download</span></button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.441.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/supabaseClient.js"></script>
   <script src="js/utils.js"></script>
