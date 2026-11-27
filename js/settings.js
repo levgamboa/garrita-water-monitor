@@ -18,6 +18,9 @@
     $("formSuccess").classList.remove("hidden");
   }
 
+  // ------------------------------------------------------------------
+  // My email notification (saved immediately when the switch is changed)
+  // ------------------------------------------------------------------
   async function loadMyNotification() {
     const { data, error } = await sb
       .from("profiles")
@@ -51,9 +54,12 @@
     toast(wanted ? "Email notifications turned on." : "Email notifications turned off.", "success");
   });
 
+  // ------------------------------------------------------------------
+  // Thresholds (everyone can view, admin can edit) and location (admin)
+  // ------------------------------------------------------------------
   function fillForm() {
-    $("warningM").value = Number(settings.warning_threshold_m);
-    $("criticalM").value = Number(settings.critical_threshold_m);
+    $("warningCm").value = Number(settings.warning_threshold_cm);
+    $("criticalCm").value = Number(settings.critical_threshold_cm);
     $("locationName").value = settings.location_name;
     $("lat").value = settings.latitude ?? "";
     $("lng").value = settings.longitude ?? "";
@@ -61,15 +67,15 @@
   }
 
   function updatePreview() {
-    const w = parseFloat($("warningM").value);
-    const c = parseFloat($("criticalM").value);
+    const w = parseFloat($("warningCm").value);
+    const c = parseFloat($("criticalCm").value);
     if (isNaN(w) || isNaN(c)) {
       $("pvNormal").textContent = $("pvWarning").textContent = $("pvCritical").textContent = "–";
       return;
     }
-    $("pvNormal").textContent = `Normal: below ${w.toFixed(2)} m`;
-    $("pvWarning").textContent = `Warning – Level 1: ${w.toFixed(2)} m to below ${c.toFixed(2)} m`;
-    $("pvCritical").textContent = `Critical – Level 2: ${c.toFixed(2)} m and above`;
+    $("pvNormal").textContent = `Normal: below ${w.toFixed(1)} cm`;
+    $("pvWarning").textContent = `Warning – Level 1: ${w.toFixed(1)} cm to below ${c.toFixed(1)} cm`;
+    $("pvCritical").textContent = `Critical – Level 2: ${c.toFixed(1)} cm and above`;
   }
 
   async function loadInfo() {
@@ -109,8 +115,8 @@
     e.preventDefault();
     if (!isAdmin) return;
 
-    const warning = parseFloat($("warningM").value);
-    const critical = parseFloat($("criticalM").value);
+    const warning = parseFloat($("warningCm").value);
+    const critical = parseFloat($("criticalCm").value);
     const name = $("locationName").value.trim();
     const latText = $("lat").value.trim();
     const lngText = $("lng").value.trim();
@@ -131,8 +137,8 @@
     const { data, error } = await sb
       .from("system_settings")
       .update({
-        warning_threshold_m: warning,
-        critical_threshold_m: critical,
+        warning_threshold_cm: warning,
+        critical_threshold_cm: critical,
         location_name: name,
         latitude: lat,
         longitude: lng,
@@ -154,7 +160,10 @@
     toast("Settings saved.", "success");
   }
 
-  ["warningM", "criticalM"].forEach((id) => $(id).addEventListener("input", updatePreview));
+  // ------------------------------------------------------------------
+  // Start
+  // ------------------------------------------------------------------
+  ["warningCm", "criticalCm"].forEach((id) => $(id).addEventListener("input", updatePreview));
   $("settingsForm").addEventListener("submit", save);
 
   if (isAdmin) {
@@ -163,7 +172,7 @@
     $("viewerNotice").classList.remove("hidden");
     $("saveWrap").classList.add("hidden");
     document.querySelectorAll(".admin-only").forEach((el) => el.classList.add("hidden"));
-    ["warningM", "criticalM"].forEach((id) => ($(id).disabled = true));
+    ["warningCm", "criticalCm"].forEach((id) => ($(id).disabled = true));
     lucide.createIcons();
   }
 

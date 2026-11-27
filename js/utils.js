@@ -26,7 +26,7 @@ function fmtTime(value) {
 }
 
 function fmtLevel(n) {
-  return Number(n).toFixed(2);
+  return Number(n).toFixed(1);
 }
 
 function timeAgo(seconds) {
