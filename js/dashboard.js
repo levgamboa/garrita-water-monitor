@@ -3,19 +3,23 @@
   if (!ctx) return;
 
   const $ = (id) => document.getElementById(id);
+  const tr = (s) => (window.I18N ? I18N.t(s) : s);
   const RECENT_LIMIT = 8;
   const MAX_CHART_POINTS = 400;
 
   const state = {
     settings: null,
-    recent: [],        
-    range: 1,          
+    recent: [],        // newest first
+    range: 1,          // chart range in hours
     chart: null,
     chartTimes: [],
     lastConn: null,
-    age: { seconds: null, at: 0 }
+    age: { seconds: null, at: 0 }     // seconds since the last reading, measured by the SERVER
   };
 
+  // ------------------------------------------------------------------
+  // Data loading
+  // ------------------------------------------------------------------
   async function loadSettings() {
     const { data, error } = await sb.from("system_settings").select("*").eq("id", 1).single();
     if (error) throw error;
@@ -25,14 +29,14 @@
   async function loadRecent() {
     const { data, error } = await sb
       .from("readings")
-      .select("id, water_level, status, created_at")
+      .select("id, water_level_cm, status, created_at")
       .order("created_at", { ascending: false })
       .limit(RECENT_LIMIT);
     if (error) throw error;
     state.recent = data;
   }
 
-    // Age of the last reading according to the SERVER clock (not the clock of this device)
+  // Age of the last reading according to the SERVER clock (not the clock of this device)
   async function loadAge() {
     const { data, error } = await sb.rpc("reading_age_seconds");
     if (error) { console.error("Could not read the reading age:", error.message); return; }
@@ -55,13 +59,16 @@
     state.chartTimes = data.map((d) => d.bucket);
     const c = state.chart;
     c.data.labels = data.map((d) => fmtTime(d.bucket));
-    c.data.datasets[0].data = data.map((d) => Number(d.water_level));
-    c.data.datasets[1].data = data.map(() => Number(s.warning_threshold_m));
-    c.data.datasets[2].data = data.map(() => Number(s.critical_threshold_m));
+    c.data.datasets[0].data = data.map((d) => Number(d.water_level_cm));
+    c.data.datasets[1].data = data.map(() => Number(s.warning_threshold_cm));
+    c.data.datasets[2].data = data.map(() => Number(s.critical_threshold_cm));
     c.update();
     $("chartEmpty").classList.toggle("hidden", data.length > 0);
   }
 
+  // ------------------------------------------------------------------
+  // Rendering
+  // ------------------------------------------------------------------
   function polar(pct, r) {
     const a = Math.PI * (1 - pct);
     return [100 + r * Math.cos(a), 100 - r * Math.sin(a)];
@@ -78,18 +85,19 @@
     } else {
       $("locCoords").textContent = "Not set";
     }
-    const w = Number(s.warning_threshold_m).toFixed(2);
-    const c = Number(s.critical_threshold_m).toFixed(2);
-    $("thNormal").textContent = `Normal: below ${w} m`;
-    $("thWarning").textContent = `Warning – Level 1: ${w} m to below ${c} m`;
-    $("thCritical").textContent = `Critical – Level 2: ${c} m and above`;
+    const w = Number(s.warning_threshold_cm).toFixed(1);
+    const c = Number(s.critical_threshold_cm).toFixed(1);
+    $("thNormal").textContent = `Normal: below ${w} cm`;
+    $("thWarning").textContent = `Warning – Level 1: ${w} cm to below ${c} cm`;
+    $("thCritical").textContent = `Critical – Level 2: ${c} cm and above`;
   }
 
   function renderGauge(level) {
     const s = state.settings;
-    const warn = Number(s.warning_threshold_m);
-    const crit = Number(s.critical_threshold_m);
+    const warn = Number(s.warning_threshold_cm);
+    const crit = Number(s.critical_threshold_cm);
 
+    // Gauge maximum: always leaves room above the critical threshold
     let max = Math.ceil(crit * 1.3 * 2) / 2;
     if (level !== null && level > max * 0.98) max = Math.ceil(level * 1.15 * 2) / 2;
 
@@ -113,17 +121,17 @@
       const [x2, y2] = polar(f, 90);
       const [tx, ty] = polar(f, 99);
       return `<line class="g-tick" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>
-              <text class="g-label" x="${tx}" y="${ty + 2}">${v.toFixed(2)}</text>`;
+              <text class="g-label" x="${tx}" y="${ty + 2}">${v.toFixed(1)}</text>`;
     }).join("");
     $("gaugeTicks").innerHTML = ticks +
-      `<text class="g-label" x="20" y="114">0</text><text class="g-label" x="180" y="114">${max.toFixed(1)} m</text>`;
+      `<text class="g-label" x="20" y="114">0</text><text class="g-label" x="180" y="114">${max.toFixed(1)} cm</text>`;
   }
 
   function renderReading() {
     const s = state.settings;
     if (!s) return;
     const latest = state.recent[0] || null;
-    const level = latest ? Number(latest.water_level) : null;
+    const level = latest ? Number(latest.water_level_cm) : null;
     const status = latest ? latest.status : null;
     const key = status ? status.toLowerCase() : "none";
 
@@ -138,12 +146,12 @@
     $("statusIcon").innerHTML = `<i data-lucide="${meta ? meta.icon : "radio-tower"}"></i>`;
     $("statusHero").classList.toggle("pulse", status === "WARNING" || status === "CRITICAL");
 
-    const warn = fmtLevel(s.warning_threshold_m);
-    const crit = fmtLevel(s.critical_threshold_m);
+    const warn = fmtLevel(s.warning_threshold_cm);
+    const crit = fmtLevel(s.critical_threshold_cm);
     const desc = {
       NORMAL: "Water level is within the normal range. Keep monitoring for updates.",
-      WARNING: `Water level has reached the warning threshold (${warn} m). Stay alert.`,
-      CRITICAL: `Water level has reached the critical threshold (${crit} m). Take precautions.`
+      WARNING: `Water level has reached the warning threshold (${warn} cm). Stay alert.`,
+      CRITICAL: `Water level has reached the critical threshold (${crit} cm). Take precautions.`
     };
     $("statusDesc").textContent = status ? desc[status] : "Waiting for the first reading from the sensor.";
 
@@ -155,7 +163,7 @@
       $("alertIcon").innerHTML = `<i data-lucide="${meta.icon}"></i>`;
       $("alertTitle").textContent = meta.label;
       $("alertText").textContent =
-        `Detected water level: ${fmtLevel(level)} m at ${fmtDateTime(latest.created_at)}. ` +
+        `Detected water level: ${fmtLevel(level)} cm at ${fmtDateTime(latest.created_at)}. ` +
         (status === "CRITICAL"
           ? "Critical level reached. Follow the barangay emergency procedures."
           : "Stay alert and monitor for further updates.");
@@ -166,7 +174,7 @@
     lucide.createIcons();
   }
 
-    // Runs every second so the "x seconds ago" text and online/offline status stay accurate
+  // Runs every second so the "x seconds ago" text and online/offline status stay accurate
   function renderConnection() {
     const s = state.settings;
     const age = currentAge();
@@ -203,7 +211,7 @@
     body.innerHTML = state.recent.map((r, i) => `
       <tr class="${flashFirst && i === 0 ? "new-row" : ""}">
         <td>${fmtDateTime(r.created_at)}</td>
-        <td>${fmtLevel(r.water_level)}</td>
+        <td>${fmtLevel(r.water_level_cm)}</td>
         <td>${statusBadge(r.status)}</td>
       </tr>`).join("");
   }
@@ -215,6 +223,9 @@
     renderConnection();
   }
 
+  // ------------------------------------------------------------------
+  // Chart
+  // ------------------------------------------------------------------
   function buildChart() {
     Chart.defaults.color = "#8aa3c6";
     Chart.defaults.font.family = "Inter, system-ui, sans-serif";
@@ -224,10 +235,10 @@
       data: {
         labels: [],
         datasets: [
-          { label: I18N.t("Water level (m)"), data: [], borderColor: "#38bdf8", backgroundColor: "rgba(56,189,248,.14)",
+          { label: tr("Water level (cm)"), data: [], borderColor: "#38bdf8", backgroundColor: "rgba(56,189,248,.14)",
             fill: true, tension: 0.3, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2 },
-          { label: I18N.t("Warning"), data: [], borderColor: "#f59e0b", borderDash: [6, 6], pointRadius: 0, borderWidth: 1.2, fill: false },
-          { label: I18N.t("Critical"), data: [], borderColor: "#ef4444", borderDash: [6, 6], pointRadius: 0, borderWidth: 1.2, fill: false }
+          { label: tr("Warning"), data: [], borderColor: "#f59e0b", borderDash: [6, 6], pointRadius: 0, borderWidth: 1.2, fill: false },
+          { label: tr("Critical"), data: [], borderColor: "#ef4444", borderDash: [6, 6], pointRadius: 0, borderWidth: 1.2, fill: false }
         ]
       },
       options: {
@@ -240,13 +251,13 @@
           tooltip: {
             callbacks: {
               title: (items) => fmtDateTime(state.chartTimes[items[0].dataIndex]),
-              label: (c) => `${c.dataset.label}: ${Number(c.parsed.y).toFixed(2)} m`
+              label: (c) => `${c.dataset.label}: ${Number(c.parsed.y).toFixed(1)} cm`
             }
           }
         },
         scales: {
           x: { grid: { color: grid }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
-          y: { beginAtZero: true, grid: { color: grid }, title: { display: true, text: I18N.t("meters") } }
+          y: { beginAtZero: true, grid: { color: grid }, title: { display: true, text: tr("centimeters") } }
         }
       }
     });
@@ -257,9 +268,9 @@
     const c = state.chart;
     state.chartTimes.push(row.created_at);
     c.data.labels.push(fmtTime(row.created_at));
-    c.data.datasets[0].data.push(Number(row.water_level));
-    c.data.datasets[1].data.push(Number(s.warning_threshold_m));
-    c.data.datasets[2].data.push(Number(s.critical_threshold_m));
+    c.data.datasets[0].data.push(Number(row.water_level_cm));
+    c.data.datasets[1].data.push(Number(s.warning_threshold_cm));
+    c.data.datasets[2].data.push(Number(s.critical_threshold_cm));
     if (c.data.labels.length > MAX_CHART_POINTS) {
       state.chartTimes.shift();
       c.data.labels.shift();
@@ -279,10 +290,14 @@
     });
   }
 
+  // ------------------------------------------------------------------
+  // Realtime: new readings appear automatically, no page refresh
+  // ------------------------------------------------------------------
   function onNewReading(row) {
-    if (state.recent.some((r) => r.id === row.id)) return;   // ignore duplicates
+    if (state.recent.some((r) => r.id === row.id)) return;
     state.recent.unshift(row);
-    state.age = { seconds: 0, at: performance.now() };   // a reading has just arrived    state.recent = state.recent.slice(0, RECENT_LIMIT);
+    state.age = { seconds: 0, at: performance.now() };   // a reading has just arrived
+    state.recent = state.recent.slice(0, RECENT_LIMIT);
     renderReading();
     renderRecent(true);
     renderConnection();
@@ -305,11 +320,15 @@
     window.addEventListener("pagehide", () => sb.removeChannel(channel));
   }
 
+  // ------------------------------------------------------------------
+  // Start
+  // ------------------------------------------------------------------
   function tickClock() { $("clock").textContent = fmtDateTime(new Date()); }
 
   async function refreshData() {
     try {
-      await Promise.all([loadSettings(), loadRecent(), loadAge()]);      renderAll();
+      await Promise.all([loadSettings(), loadRecent(), loadAge()]);
+      renderAll();
     } catch (err) {
       console.error(err);
       toast("Unable to refresh data: " + err.message, "error");
@@ -326,21 +345,22 @@
     console.error(err);
     toast("Could not load the dashboard: " + err.message, "error");
   }
-  
+
+  // Update the chart's own labels when the language is switched
   window.addEventListener("langchange", () => {
     if (!state.chart) return;
     const c = state.chart;
-    c.data.datasets[0].label = I18N.t("Water level (m)");
-    c.data.datasets[1].label = I18N.t("Warning");
-    c.data.datasets[2].label = I18N.t("Critical");
-    c.options.scales.y.title.text = I18N.t("meters");
+    c.data.datasets[0].label = tr("Water level (cm)");
+    c.data.datasets[1].label = tr("Warning");
+    c.data.datasets[2].label = tr("Critical");
+    c.options.scales.y.title.text = tr("centimeters");
     c.update();
   });
 
   tickClock();
   setInterval(tickClock, 1000);
   setInterval(renderConnection, 1000);
-  setInterval(refreshData, 5000);     
+  setInterval(refreshData, 5000);      // backup in case a realtime message is missed
   setInterval(loadChart, 60000);
 
   document.addEventListener("visibilitychange", () => {
