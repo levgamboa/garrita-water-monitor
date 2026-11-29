@@ -110,6 +110,7 @@
     "1 hr": "1 oras",
     "6 hr": "6 oras",
     "24 hr": "24 oras",
+    "7 days": "7 araw",
     "No readings in this period.": "Walang reading sa panahong ito.",
     "Monitoring Location": "Lokasyon ng Pagsubaybay",
     "Site": "Lugar",
@@ -272,6 +273,7 @@
   const AGO_UNITS = { s: "seg", min: "min", hr: "oras", d: "araw" };
 
   const PATTERNS = [
+    [/^(\d+) minutes? without a reading$/, (m) => `${m[1]} minuto na walang reading`],
     [/^(.+) – Garrita River Water Level Monitoring$/,
       (m) => `${exact(m[1])} – Garrita River Water Level Monitoring`],
 

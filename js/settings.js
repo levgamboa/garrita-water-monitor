@@ -78,8 +78,7 @@
 
   async function loadInfo() {
     $("infoInterval").textContent = `Every ${settings.reading_interval_seconds} seconds`;
-    $("infoOffline").textContent = `${settings.offline_after_seconds} seconds without a reading`;
-    $("infoUpdated").textContent = fmtDateTime(settings.updated_at);
+    $("infoOffline").textContent = `${fmtDuration(settings.offline_after_seconds)} without a reading`;    $("infoUpdated").textContent = fmtDateTime(settings.updated_at);
 
     const [state, devices] = await Promise.all([
       sb.from("system_state").select("current_status, last_reading_at").eq("id", 1).single(),

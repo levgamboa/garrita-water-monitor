@@ -67,3 +67,13 @@ const PASSWORD_RULES = {
 function validatePassword(p) {
   return Object.values(PASSWORD_RULES).filter((r) => !r.test(p)).map((r) => r.text);
 }
+
+// 60 -> "1 minute", 120 -> "2 minutes", 90 -> "90 seconds"
+function fmtDuration(seconds) {
+  const s = Number(seconds);
+  if (s >= 60 && s % 60 === 0) {
+    const m = s / 60;
+    return `${m} minute${m === 1 ? "" : "s"}`;
+  }
+  return `${s} seconds`;
+}

@@ -49,6 +49,13 @@
   }
 
   async function loadChart() {
+      // Time only for ranges up to 24 hours, date and time for the 7-day range
+    function chartLabel(value) {
+      if (state.range <= 24) return fmtTime(value);
+      return new Intl.DateTimeFormat("en-PH", {
+        timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true
+      }).format(new Date(value));
+    }
     const { data, error } = await sb.rpc("chart_readings", { p_hours: state.range });
     if (error) {
       toast("Could not load chart. Did you run 02_chart_function.sql?", "error");
@@ -58,7 +65,7 @@
     const s = state.settings;
     state.chartTimes = data.map((d) => d.bucket);
     const c = state.chart;
-    c.data.labels = data.map((d) => fmtTime(d.bucket));
+    c.data.labels = data.map((d) => chartLabel(d.bucket));
     c.data.datasets[0].data = data.map((d) => Number(d.water_level_cm));
     c.data.datasets[1].data = data.map(() => Number(s.warning_threshold_cm));
     c.data.datasets[2].data = data.map(() => Number(s.critical_threshold_cm));
