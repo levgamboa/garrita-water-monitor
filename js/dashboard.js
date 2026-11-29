@@ -78,13 +78,6 @@
     const s = state.settings;
     $("locName").textContent = s.location_name;
     $("topLocation").textContent = s.location_name;
-    if (s.latitude != null && s.longitude != null) {
-      const lat = Number(s.latitude), lng = Number(s.longitude);
-      $("locCoords").innerHTML =
-        `<a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" rel="noopener">${lat}, ${lng}</a>`;
-    } else {
-      $("locCoords").textContent = "Not set";
-    }
     const w = Number(s.warning_threshold_cm).toFixed(1);
     const c = Number(s.critical_threshold_cm).toFixed(1);
     $("thNormal").textContent = `Normal: below ${w} cm`;

@@ -61,8 +61,6 @@
     $("warningCm").value = Number(settings.warning_threshold_cm);
     $("criticalCm").value = Number(settings.critical_threshold_cm);
     $("locationName").value = settings.location_name;
-    $("lat").value = settings.latitude ?? "";
-    $("lng").value = settings.longitude ?? "";
     updatePreview();
   }
 
@@ -118,17 +116,11 @@
     const warning = parseFloat($("warningCm").value);
     const critical = parseFloat($("criticalCm").value);
     const name = $("locationName").value.trim();
-    const latText = $("lat").value.trim();
-    const lngText = $("lng").value.trim();
-    const lat = latText === "" ? null : parseFloat(latText);
-    const lng = lngText === "" ? null : parseFloat(lngText);
 
     if (isNaN(warning) || isNaN(critical)) return showError("Please enter both threshold values.");
     if (warning < 0) return showError("The warning threshold cannot be negative.");
     if (critical <= warning) return showError("The critical threshold must be higher than the warning threshold.");
     if (!name) return showError("Please enter a location name.");
-    if ((lat === null) !== (lng === null)) return showError("Enter both latitude and longitude, or leave both empty.");
-    if (lat !== null && (lat < -90 || lat > 90 || lng < -180 || lng > 180)) return showError("The coordinates are out of range.");
 
     const btn = $("saveBtn");
     btn.disabled = true;
@@ -140,8 +132,6 @@
         warning_threshold_cm: warning,
         critical_threshold_cm: critical,
         location_name: name,
-        latitude: lat,
-        longitude: lng,
         updated_by: ctx.session.user.id
       })
       .eq("id", 1)
