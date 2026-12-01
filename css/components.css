@@ -229,3 +229,7 @@ tr.new-row { animation: flash 1.6s ease; }
 .exp-row select, .exp-row input { width: auto; flex: 1; min-width: 140px; }
 .progress-bar { height: 8px; border-radius: 999px; background: rgba(148, 197, 255, 0.15); overflow: hidden; margin-top: 14px; }
 .progress-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.2s; }
+
+/* ---- Unit selector in the sidebar ---- */
+.unit-pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.78rem; color: var(--muted); }
+.unit-pick select { width: 140px; padding: 6px 8px; font-size: 0.8rem; }

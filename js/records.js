@@ -5,6 +5,9 @@
   const $ = (id) => document.getElementById(id);
   const isAdmin = ctx.profile.role === "admin";
 
+  $("thLevel").textContent = `Water Level (${unitLabel()})`;
+  $("fSearch").placeholder = `e.g. ${fmtLevel(6.5)} or warning`;
+
   const state = {
     page: 1,
     pageSize: 25,
@@ -25,8 +28,8 @@
     if (f.to)   q = q.lt("created_at", new Date(startOfDay(f.to).getTime() + DAY_MS).toISOString());
     if (f.status) q = q.eq("status", f.status);
 
-    // Search: a water level in cm (like 6.5) or a status word (like "warn").
-    // A level matches what the table DISPLAYS (rounded to 1 decimal): "6" -> 6.0 to 6.9, "6.5" -> 6.5
+    // Search: a water level typed in the chosen unit, or a status word (like "warn").
+    // A level matches what the table DISPLAYS (rounded to the decimals of the unit).
     const s = f.search.trim();
     if (s) {
       const up = s.toUpperCase();
@@ -34,11 +37,13 @@
       if (statusWord) {
         q = q.eq("status", statusWord);
       } else if (/^\d+(\.\d+)?$/.test(s)) {
-        const v = Number(s);
-        const decimals = (s.split(".")[1] || "").length;
-        const step = decimals >= 1 ? 0.1 : 1;
-        q = q.gte("water_level_cm", +(v - 0.05).toFixed(3))
-             .lt("water_level_cm", +(v + step - 0.05).toFixed(3));
+        const v = Number(s);                                    // typed in the display unit
+        const typedDecimals = (s.split(".")[1] || "").length;
+        const shown = unitDecimals();                           // decimals shown in the table
+        const step = typedDecimals >= shown ? Math.pow(10, -shown) : Math.pow(10, -typedDecimals);
+        const half = Math.pow(10, -shown) / 2;
+        q = q.gte("water_level_cm", +toCm(v - half).toFixed(4))
+             .lt("water_level_cm", +toCm(v + step - half).toFixed(4));
       }
     }
     return q;
@@ -128,7 +133,7 @@
   // EXPORT (administrator only): Day / Week / Month, then the exact period
   // ==================================================================
   const PH_MS = 8 * 3600 * 1000;      // Philippine Time = UTC+8
-  const PAGE = 1000;                  // Supabase returns at most 1000 rows per request
+  const PAGE = 1000;                  // at most 1000 rows per request
   const PARALLEL = 5;                 // requests made at the same time
   const MAX_EXPORT_ROWS = 400000;
   const MONTHS = ["January", "February", "March", "April", "May", "June",
@@ -149,7 +154,6 @@
     return new Intl.DateTimeFormat("en-PH", { timeZone: "UTC", ...opts }).format(new Date(`${ymd}T00:00:00Z`));
   }
 
-  // The chosen period: { from, to (exclusive), label, fileKey, name } or null if incomplete
   function getPeriod() {
     if (exp.mode === "day") {
       const d = $("expDate").value;
@@ -179,13 +183,12 @@
   }
 
   async function countRows(p) {
-    const { count, error } = await sb
-      .from("readings")
-      .select("id", { count: "exact", head: true })
-      .gte("created_at", p.from.toISOString())
-      .lt("created_at", p.to.toISOString());
+    const { data, error } = await sb.rpc("admin_export_count", {
+      p_from: p.from.toISOString(),
+      p_to: p.to.toISOString()
+    });
     if (error) throw error;
-    return count || 0;
+    return Number(data) || 0;
   }
 
   async function refreshSummary() {
@@ -198,7 +201,7 @@
     box.textContent = `${p.label}: checking…`;
     try {
       const n = await countRows(p);
-      if (token !== exp.token) return;              // a newer choice was made meanwhile
+      if (token !== exp.token) return;
       box.textContent = `${p.label}: ${n.toLocaleString()} record${n === 1 ? "" : "s"}`;
       $("expGo").disabled = n === 0 || exp.busy;
     } catch (err) {
@@ -241,7 +244,6 @@
     $("expProgressText").textContent = `Fetching records… ${pct}%`;
   }
 
-  // Downloads all rows of the period, several pages at a time
   async function fetchRows(p, total, onProgress) {
     const pages = Math.ceil(total / PAGE);
     const results = new Array(pages);
@@ -252,14 +254,12 @@
       while (true) {
         const i = next++;
         if (i >= pages) return;
-        const { data, error } = await sb
-          .from("readings")
-          .select("id, water_level_cm, status, created_at")
-          .gte("created_at", p.from.toISOString())
-          .lt("created_at", p.to.toISOString())
-          .order("created_at", { ascending: true })
-          .order("id", { ascending: true })
-          .range(i * PAGE, i * PAGE + PAGE - 1);
+        const { data, error } = await sb.rpc("admin_export_readings", {
+          p_from: p.from.toISOString(),
+          p_to: p.to.toISOString(),
+          p_limit: PAGE,
+          p_offset: i * PAGE
+        });
         if (error) throw error;
         results[i] = data;
         done++;
@@ -289,29 +289,29 @@
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
 
-  // CSV: one header row, one row per reading, UTF-8 with BOM so Excel reads it correctly
+  // The export uses the unit chosen by the administrator. The unit is written in the header.
   function downloadCsv(rows, p) {
-    const lines = ["Date,Time (PHT),Water Level (cm),Status"];
+    const lines = [`Date,Time (PHT),Water Level (${unitLabel()}),Status`];
     for (const r of rows) {
-      const iso = new Date(new Date(r.created_at).getTime() + PH_MS).toISOString();   // Philippine wall clock
-      lines.push([iso.slice(0, 10), iso.slice(11, 19), Number(r.water_level_cm).toFixed(2), statusLabel(r.status)]
+      const iso = new Date(new Date(r.created_at).getTime() + PH_MS).toISOString();
+      lines.push([iso.slice(0, 10), iso.slice(11, 19), fromCm(r.water_level_cm).toFixed(unitDecimals() + 1), statusLabel(r.status)]
         .map(csvCell).join(","));
     }
     downloadBlob(new Blob(["\ufeff" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }), fileName(p, "csv"));
   }
 
-  // Excel: real date, time and number cells, fixed column widths, a filter on the header,
-  // and a second sheet with a summary
   function downloadXlsx(rows, p, meta) {
-    const aoa = [["Date", "Time (PHT)", "Water Level (cm)", "Status"]];
+    const L = unitLabel();
+    const dec = unitDecimals() + 1;
+    const aoa = [["Date", "Time (PHT)", `Water Level (${L})`, "Status"]];
     let min = Infinity, max = -Infinity, sum = 0;
     const counts = { NORMAL: 0, WARNING: 0, CRITICAL: 0 };
 
     for (const r of rows) {
-      const ms = new Date(r.created_at).getTime() + PH_MS;       // Philippine wall clock, in milliseconds
+      const ms = new Date(r.created_at).getTime() + PH_MS;
       const day = Math.floor(ms / 86400000);
-      const level = Number(r.water_level_cm);
-      aoa.push([day + 25569, (ms - day * 86400000) / 86400000, level, statusLabel(r.status)]);   // 25569 = 1970-01-01 in Excel
+      const level = fromCm(r.water_level_cm);
+      aoa.push([day + 25569, (ms - day * 86400000) / 86400000, level, statusLabel(r.status)]);
       if (level < min) min = level;
       if (level > max) max = level;
       sum += level;
@@ -322,26 +322,28 @@
     for (let i = 2; i <= aoa.length; i++) {
       ws["A" + i].z = "yyyy-mm-dd";
       ws["B" + i].z = "hh:mm:ss";
-      ws["C" + i].z = "0.00";
+      ws["C" + i].z = "0." + "0".repeat(dec);
     }
-    ws["!cols"] = [{ wch: 13 }, { wch: 12 }, { wch: 18 }, { wch: 20 }];
+    ws["!cols"] = [{ wch: 13 }, { wch: 12 }, { wch: 20 }, { wch: 20 }];
     ws["!autofilter"] = { ref: `A1:D${aoa.length}` };
 
     const n = rows.length;
+    const r2 = (x) => Number(x.toFixed(dec));
     const summary = [
       ["Garrita River Water Level Monitoring System"],
       [],
       ["Location", meta.location],
       ["Report", `${p.name} history`],
       ["Period", p.label],
+      ["Unit", unitName()],
       ["Generated (PHT)", fmtDateTime(new Date())],
       ["Generated by", ctx.profile.full_name || ctx.session.user.email],
       ["Total readings", n],
       [],
-      ["Water level (cm)"],
-      ["Lowest", min],
-      ["Highest", max],
-      ["Average", Number((sum / n).toFixed(2))],
+      [`Water level (${L})`],
+      ["Lowest", r2(min)],
+      ["Highest", r2(max)],
+      ["Average", r2(sum / n)],
       [],
       ["Readings per status"],
       ["Normal", counts.NORMAL],
@@ -455,7 +457,7 @@
     }
     $("filterHint").textContent = searchIsUnderstood(f.search)
       ? ""
-      : "Search accepts a water level (for example 6.5) or a status word (normal, warning, critical). Your text was ignored.";
+      : `Search accepts a water level (for example ${fmtLevel(6.5)}) or a status word (normal, warning, critical). Your text was ignored.`;
     return f;
   }
 

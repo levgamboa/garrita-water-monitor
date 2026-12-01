@@ -1,4 +1,4 @@
-"<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -56,11 +56,11 @@
             <div class="card-head"><span class="card-title">Water-Level Thresholds</span></div>
             <div class="form-grid">
               <div class="field">
-                <label for="warningCm">Warning – Level 1 starts at (cm)</label>
+                <label for="warningCm" id="lblWarn">Warning – Level 1 starts at (cm)</label>
                 <input class="plain" type="number" id="warningCm" step="0.1" min="0" required />
               </div>
               <div class="field">
-                <label for="criticalCm">Critical – Level 2 starts at (cm)</label>
+                <label for="criticalCm" id="lblCrit">Critical – Level 2 starts at (cm)</label>
                 <input class="plain" type="number" id="criticalCm" step="0.1" min="0" required />
               </div>
               <div class="full">
@@ -69,7 +69,7 @@
                   <div class="legend-row"><i class="sw" style="background:var(--warning)"></i><span id="pvWarning">–</span></div>
                   <div class="legend-row"><i class="sw" style="background:var(--critical)"></i><span id="pvCritical">–</span></div>
                 </div>
-                <p class="help admin-only" style="margin-top:8px">Changes apply from the next sensor reading. The ESP32 receives the new thresholds automatically.</p>
+                <p class="help admin-only" style="margin-top:8px">Changes apply from the next sensor reading. The ESP32 receives the new thresholds automatically. Values are entered in your chosen unit (see the Unit selector in the sidebar).</p>
               </div>
             </div>
           </article>
@@ -82,7 +82,6 @@
                 <label for="locationName">Location name</label>
                 <input class="plain" type="text" id="locationName" maxlength="150" />
               </div>
-              
             </div>
           </article>
         </section>

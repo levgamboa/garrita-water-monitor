@@ -51,7 +51,7 @@
             </svg>
             <div class="gauge-readout">
               <span class="value" id="levelValue">--</span>
-              <span class="unit">centimeters</span>
+              <span class="unit" id="unitName">centimeters</span>
             </div>
           </div>
           <p class="stale-note hidden" id="staleNote">Sensor offline. Showing the last known value.</p>
@@ -112,7 +112,6 @@
           <div class="card-head"><span class="card-title">Monitoring Location</span></div>
           <div class="info-list">
             <div class="info-row"><small>Site</small><span id="locName">–</span></div>
-            <div class="info-row"><small>Coordinates</small><span id="locCoords">Not set</span></div>
             <div class="info-row">
               <small>Status Thresholds</small>
               <div class="legend-row"><i class="sw" style="background:var(--normal)"></i><span id="thNormal">–</span></div>
@@ -130,7 +129,7 @@
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Date &amp; Time</th><th>Water Level (cm)</th><th>Status</th></tr></thead>
+              <thead><tr><th>Date &amp; Time</th><th id="thLevel">Water Level (cm)</th><th>Status</th></tr></thead>
               <tbody id="recentBody"><tr class="empty-row"><td colspan="3">Loading…</td></tr></tbody>
             </table>
           </div>

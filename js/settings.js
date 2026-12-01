@@ -6,6 +6,12 @@
   const isAdmin = ctx.profile.role === "admin";
   let settings = null;
 
+  // Thresholds are shown and typed in the unit chosen by this user. The database stores centimeters.
+  $("lblWarn").textContent = `Warning – Level 1 starts at (${unitLabel()})`;
+  $("lblCrit").textContent = `Critical – Level 2 starts at (${unitLabel()})`;
+  $("warningCm").step = unitStep();
+  $("criticalCm").step = unitStep();
+
   function showError(msg) {
     $("formSuccess").classList.add("hidden");
     $("formError").textContent = msg;
@@ -58,8 +64,8 @@
   // Thresholds (everyone can view, admin can edit) and location (admin)
   // ------------------------------------------------------------------
   function fillForm() {
-    $("warningCm").value = Number(settings.warning_threshold_cm);
-    $("criticalCm").value = Number(settings.critical_threshold_cm);
+    $("warningCm").value = Number(fromCm(settings.warning_threshold_cm).toFixed(unitDecimals() + 1));
+    $("criticalCm").value = Number(fromCm(settings.critical_threshold_cm).toFixed(unitDecimals() + 1));
     $("locationName").value = settings.location_name;
     updatePreview();
   }
@@ -71,14 +77,17 @@
       $("pvNormal").textContent = $("pvWarning").textContent = $("pvCritical").textContent = "–";
       return;
     }
-    $("pvNormal").textContent = `Normal: below ${w.toFixed(1)} cm`;
-    $("pvWarning").textContent = `Warning – Level 1: ${w.toFixed(1)} cm to below ${c.toFixed(1)} cm`;
-    $("pvCritical").textContent = `Critical – Level 2: ${c.toFixed(1)} cm and above`;
+    const d = unitDecimals();
+    const L = unitLabel();
+    $("pvNormal").textContent = `Normal: below ${w.toFixed(d)} ${L}`;
+    $("pvWarning").textContent = `Warning – Level 1: ${w.toFixed(d)} ${L} to below ${c.toFixed(d)} ${L}`;
+    $("pvCritical").textContent = `Critical – Level 2: ${c.toFixed(d)} ${L} and above`;
   }
 
   async function loadInfo() {
     $("infoInterval").textContent = `Every ${settings.reading_interval_seconds} seconds`;
-    $("infoOffline").textContent = `${fmtDuration(settings.offline_after_seconds)} without a reading`;    $("infoUpdated").textContent = fmtDateTime(settings.updated_at);
+    $("infoOffline").textContent = `${fmtDuration(settings.offline_after_seconds)} without a reading`;
+    $("infoUpdated").textContent = fmtDateTime(settings.updated_at);
 
     const [state, devices] = await Promise.all([
       sb.from("system_state").select("current_status, last_reading_at").eq("id", 1).single(),
@@ -108,12 +117,15 @@
     await loadInfo();
   }
 
+  const round2 = (n) => Math.round(n * 100) / 100;
+
   async function save(e) {
     e.preventDefault();
     if (!isAdmin) return;
 
-    const warning = parseFloat($("warningCm").value);
-    const critical = parseFloat($("criticalCm").value);
+    // typed in the chosen unit -> converted to centimeters for the database
+    const warning = round2(toCm(parseFloat($("warningCm").value)));
+    const critical = round2(toCm(parseFloat($("criticalCm").value)));
     const name = $("locationName").value.trim();
 
     if (isNaN(warning) || isNaN(critical)) return showError("Please enter both threshold values.");

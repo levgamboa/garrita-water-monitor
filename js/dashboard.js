@@ -7,6 +7,10 @@
   const RECENT_LIMIT = 8;
   const MAX_CHART_POINTS = 400;
 
+  // The unit shown on this page comes from the account of the user
+  $("unitName").textContent = unitName();
+  $("thLevel").textContent = `Water Level (${unitLabel()})`;
+
   const state = {
     settings: null,
     recent: [],        // newest first
@@ -48,14 +52,15 @@
     return state.age.seconds + (performance.now() - state.age.at) / 1000;
   }
 
+  // Time only for ranges up to 24 hours, date and time for the 7-day range
+  function chartLabel(value) {
+    if (state.range <= 24) return fmtTime(value);
+    return new Intl.DateTimeFormat("en-PH", {
+      timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true
+    }).format(new Date(value));
+  }
+
   async function loadChart() {
-      // Time only for ranges up to 24 hours, date and time for the 7-day range
-    function chartLabel(value) {
-      if (state.range <= 24) return fmtTime(value);
-      return new Intl.DateTimeFormat("en-PH", {
-        timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true
-      }).format(new Date(value));
-    }
     const { data, error } = await sb.rpc("chart_readings", { p_hours: state.range });
     if (error) {
       toast("Could not load chart. Did you run 02_chart_function.sql?", "error");
@@ -66,9 +71,9 @@
     state.chartTimes = data.map((d) => d.bucket);
     const c = state.chart;
     c.data.labels = data.map((d) => chartLabel(d.bucket));
-    c.data.datasets[0].data = data.map((d) => Number(d.water_level_cm));
-    c.data.datasets[1].data = data.map(() => Number(s.warning_threshold_cm));
-    c.data.datasets[2].data = data.map(() => Number(s.critical_threshold_cm));
+    c.data.datasets[0].data = data.map((d) => fromCm(d.water_level_cm));
+    c.data.datasets[1].data = data.map(() => fromCm(s.warning_threshold_cm));
+    c.data.datasets[2].data = data.map(() => fromCm(s.critical_threshold_cm));
     c.update();
     $("chartEmpty").classList.toggle("hidden", data.length > 0);
   }
@@ -85,19 +90,19 @@
     const s = state.settings;
     $("locName").textContent = s.location_name;
     $("topLocation").textContent = s.location_name;
-    const w = Number(s.warning_threshold_cm).toFixed(1);
-    const c = Number(s.critical_threshold_cm).toFixed(1);
-    $("thNormal").textContent = `Normal: below ${w} cm`;
-    $("thWarning").textContent = `Warning – Level 1: ${w} cm to below ${c} cm`;
-    $("thCritical").textContent = `Critical – Level 2: ${c} cm and above`;
+    const w = fmtLevel(s.warning_threshold_cm);
+    const c = fmtLevel(s.critical_threshold_cm);
+    $("thNormal").textContent = `Normal: below ${w} ${unitLabel()}`;
+    $("thWarning").textContent = `Warning – Level 1: ${w} ${unitLabel()} to below ${c} ${unitLabel()}`;
+    $("thCritical").textContent = `Critical – Level 2: ${c} ${unitLabel()} and above`;
   }
 
+  // The gauge works in centimeters inside (only ratios matter). Only the labels use the chosen unit.
   function renderGauge(level) {
     const s = state.settings;
     const warn = Number(s.warning_threshold_cm);
     const crit = Number(s.critical_threshold_cm);
 
-    // Gauge maximum: always leaves room above the critical threshold
     let max = Math.ceil(crit * 1.3 * 2) / 2;
     if (level !== null && level > max * 0.98) max = Math.ceil(level * 1.15 * 2) / 2;
 
@@ -121,17 +126,17 @@
       const [x2, y2] = polar(f, 90);
       const [tx, ty] = polar(f, 99);
       return `<line class="g-tick" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>
-              <text class="g-label" x="${tx}" y="${ty + 2}">${v.toFixed(1)}</text>`;
+              <text class="g-label" x="${tx}" y="${ty + 2}">${fmtLevel(v)}</text>`;
     }).join("");
     $("gaugeTicks").innerHTML = ticks +
-      `<text class="g-label" x="20" y="114">0</text><text class="g-label" x="180" y="114">${max.toFixed(1)} cm</text>`;
+      `<text class="g-label" x="20" y="114">0</text><text class="g-label" x="180" y="114">${fmtLevel(max)} ${unitLabel()}</text>`;
   }
 
   function renderReading() {
     const s = state.settings;
     if (!s) return;
     const latest = state.recent[0] || null;
-    const level = latest ? Number(latest.water_level_cm) : null;
+    const level = latest ? Number(latest.water_level_cm) : null;      // centimeters
     const status = latest ? latest.status : null;
     const key = status ? status.toLowerCase() : "none";
 
@@ -150,8 +155,8 @@
     const crit = fmtLevel(s.critical_threshold_cm);
     const desc = {
       NORMAL: "Water level is within the normal range. Keep monitoring for updates.",
-      WARNING: `Water level has reached the warning threshold (${warn} cm). Stay alert.`,
-      CRITICAL: `Water level has reached the critical threshold (${crit} cm). Take precautions.`
+      WARNING: `Water level has reached the warning threshold (${warn} ${unitLabel()}). Stay alert.`,
+      CRITICAL: `Water level has reached the critical threshold (${crit} ${unitLabel()}). Take precautions.`
     };
     $("statusDesc").textContent = status ? desc[status] : "Waiting for the first reading from the sensor.";
 
@@ -163,7 +168,7 @@
       $("alertIcon").innerHTML = `<i data-lucide="${meta.icon}"></i>`;
       $("alertTitle").textContent = meta.label;
       $("alertText").textContent =
-        `Detected water level: ${fmtLevel(level)} cm at ${fmtDateTime(latest.created_at)}. ` +
+        `Detected water level: ${fmtLevel(level)} ${unitLabel()} at ${fmtDateTime(latest.created_at)}. ` +
         (status === "CRITICAL"
           ? "Critical level reached. Follow the barangay emergency procedures."
           : "Stay alert and monitor for further updates.");
@@ -235,7 +240,7 @@
       data: {
         labels: [],
         datasets: [
-          { label: tr("Water level (cm)"), data: [], borderColor: "#38bdf8", backgroundColor: "rgba(56,189,248,.14)",
+          { label: tr(`Water level (${unitLabel()})`), data: [], borderColor: "#38bdf8", backgroundColor: "rgba(56,189,248,.14)",
             fill: true, tension: 0.3, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2 },
           { label: tr("Warning"), data: [], borderColor: "#f59e0b", borderDash: [6, 6], pointRadius: 0, borderWidth: 1.2, fill: false },
           { label: tr("Critical"), data: [], borderColor: "#ef4444", borderDash: [6, 6], pointRadius: 0, borderWidth: 1.2, fill: false }
@@ -251,13 +256,13 @@
           tooltip: {
             callbacks: {
               title: (items) => fmtDateTime(state.chartTimes[items[0].dataIndex]),
-              label: (c) => `${c.dataset.label}: ${Number(c.parsed.y).toFixed(1)} cm`
+              label: (c) => `${c.dataset.label}: ${Number(c.parsed.y).toFixed(unitDecimals())} ${unitLabel()}`
             }
           }
         },
         scales: {
           x: { grid: { color: grid }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
-          y: { beginAtZero: true, grid: { color: grid }, title: { display: true, text: tr("centimeters") } }
+          y: { beginAtZero: true, grid: { color: grid }, title: { display: true, text: tr(unitName()) } }
         }
       }
     });
@@ -267,10 +272,10 @@
     const s = state.settings;
     const c = state.chart;
     state.chartTimes.push(row.created_at);
-    c.data.labels.push(fmtTime(row.created_at));
-    c.data.datasets[0].data.push(Number(row.water_level_cm));
-    c.data.datasets[1].data.push(Number(s.warning_threshold_cm));
-    c.data.datasets[2].data.push(Number(s.critical_threshold_cm));
+    c.data.labels.push(chartLabel(row.created_at));
+    c.data.datasets[0].data.push(fromCm(row.water_level_cm));
+    c.data.datasets[1].data.push(fromCm(s.warning_threshold_cm));
+    c.data.datasets[2].data.push(fromCm(s.critical_threshold_cm));
     if (c.data.labels.length > MAX_CHART_POINTS) {
       state.chartTimes.shift();
       c.data.labels.shift();
@@ -350,10 +355,10 @@
   window.addEventListener("langchange", () => {
     if (!state.chart) return;
     const c = state.chart;
-    c.data.datasets[0].label = tr("Water level (cm)");
+    c.data.datasets[0].label = tr(`Water level (${unitLabel()})`);
     c.data.datasets[1].label = tr("Warning");
     c.data.datasets[2].label = tr("Critical");
-    c.options.scales.y.title.text = tr("centimeters");
+    c.options.scales.y.title.text = tr(unitName());
     c.update();
   });
 

@@ -25,10 +25,6 @@ function fmtTime(value) {
   }).format(new Date(value));
 }
 
-function fmtLevel(n) {
-  return Number(n).toFixed(1);
-}
-
 function timeAgo(seconds) {
   const s = Math.max(0, Math.floor(seconds));
   if (s < 60) return s + " s";
@@ -67,6 +63,57 @@ const PASSWORD_RULES = {
 function validatePassword(p) {
   return Object.values(PASSWORD_RULES).filter((r) => !r.test(p)).map((r) => r.text);
 }
+
+// 60 -> "1 minute", 120 -> "2 minutes", 90 -> "90 seconds"
+function fmtDuration(seconds) {
+  const s = Number(seconds);
+  if (s >= 60 && s % 60 === 0) {
+    const m = s / 60;
+    return `${m} minute${m === 1 ? "" : "s"}`;
+  }
+  return `${s} seconds`;
+}
+
+// ---------------------------------------------------------------------
+// DISPLAY UNIT. Each user chooses one. The database ALWAYS stores centimeters (cm).
+// ---------------------------------------------------------------------
+const UNITS = {
+  cm: { key: "cm", name: "centimeters", option: "Centimeters (cm)", label: "cm", perCm: 1,         decimals: 1, step: 0.1 },
+  m:  { key: "m",  name: "meters",      option: "Meters (m)",       label: "m",  perCm: 0.01,      decimals: 3, step: 0.001 },
+  ft: { key: "ft", name: "feet",        option: "Feet (ft)",        label: "ft", perCm: 1 / 30.48, decimals: 3, step: 0.001 },
+  in: { key: "in", name: "inches",      option: "Inches (in)",      label: "in", perCm: 1 / 2.54,  decimals: 2, step: 0.01 }
+};
+
+const Units = {
+  // starts from the last choice saved in this browser, then the account (profile) decides
+  _key: (() => {
+    try { const k = localStorage.getItem("garrita_unit"); return UNITS[k] ? k : "cm"; } catch (e) { return "cm"; }
+  })(),
+  current() { return this._key; },
+  get() { return UNITS[this._key]; },
+  apply(key) {
+    if (!UNITS[key]) return;
+    this._key = key;
+    try { localStorage.setItem("garrita_unit", key); } catch (e) { /* ignore */ }
+  },
+  async save(key, userId) {
+    if (!UNITS[key]) return;
+    this.apply(key);
+    const { error } = await sb.from("profiles").update({ display_unit: key }).eq("id", userId);
+    if (error) console.error("Could not save the unit:", error.message);
+  },
+  options() {
+    return Object.values(UNITS).map((u) => `<option value="${u.key}">${u.option}</option>`).join("");
+  }
+};
+
+const fromCm       = (cm) => Number(cm) * Units.get().perCm;        // database value -> value to show
+const toCm         = (value) => Number(value) / Units.get().perCm;  // value typed by the admin -> value for the database
+const unitLabel    = () => Units.get().label;                        // "ft"
+const unitName     = () => Units.get().name;                         // "feet"
+const unitDecimals = () => Units.get().decimals;
+const unitStep     = () => Units.get().step;
+function fmtLevel(cm) { return fromCm(cm).toFixed(unitDecimals()); }
 
 // 60 -> "1 minute", 120 -> "2 minutes", 90 -> "90 seconds"
 function fmtDuration(seconds) {

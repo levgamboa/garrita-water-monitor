@@ -14,7 +14,7 @@ const Auth = {
   },
 
   async getProfile(userId) {
-    const { data, error } = await sb.from("profiles").select("full_name, role, email, is_active").eq("id", userId).single();
+    const { data, error } = await sb.from("profiles").select("full_name, role, email, is_active, display_unit").eq("id", userId).single();
     if (error) {
       console.error("Could not load profile:", error.message);
       return { full_name: "User", role: "viewer", email: null };
@@ -65,6 +65,7 @@ const Auth = {
     const session = await this.requireAuth();
     if (!session) return null;
     const profile = await this.getProfile(session.user.id);
+    Units.apply(profile.display_unit);
 
         if (profile.is_active === false) {
       await sb.auth.signOut();
@@ -97,7 +98,10 @@ const Auth = {
           </a>`).join("")}
       </nav>
       <div class="sidebar-foot">
-        <div class="user-chip">
+        <label class="unit-pick"><span>Unit</span>
+          <select id="unitSelect" class="plain" aria-label="Unit"></select>
+        </label>
+      <div class="user-chip">
           <div class="avatar">${escapeHtml(initials)}</div>
           <div><strong>${escapeHtml(name)}</strong><span>${roleLabel}</span></div>
         </div>
@@ -105,6 +109,14 @@ const Auth = {
       </div>`;
 
     document.getElementById("logoutBtn").addEventListener("click", () => this.logout());
+    const unitSelect = document.getElementById("unitSelect");
+    unitSelect.innerHTML = Units.options();
+    unitSelect.value = Units.current();
+    unitSelect.addEventListener("change", async () => {
+      unitSelect.disabled = true;
+      await Units.save(unitSelect.value, session.user.id);
+      location.reload();                       // apply the new unit on this page
+    });
 
     const menuBtn = document.getElementById("menuBtn");
     const scrim = document.getElementById("scrim");
