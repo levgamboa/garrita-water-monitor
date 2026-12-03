@@ -6,7 +6,6 @@
   const isAdmin = ctx.profile.role === "admin";
   let settings = null;
 
-  // Thresholds are shown and typed in the unit chosen by this user. The database stores centimeters.
   $("lblWarn").textContent = `Warning – Level 1 starts at (${unitLabel()})`;
   $("lblCrit").textContent = `Critical – Level 2 starts at (${unitLabel()})`;
   $("warningCm").step = unitStep();
@@ -24,9 +23,6 @@
     $("formSuccess").classList.remove("hidden");
   }
 
-  // ------------------------------------------------------------------
-  // My email notification (saved immediately when the switch is changed)
-  // ------------------------------------------------------------------
   async function loadMyNotification() {
     const { data, error } = await sb
       .from("profiles")
@@ -60,9 +56,6 @@
     toast(wanted ? "Email notifications turned on." : "Email notifications turned off.", "success");
   });
 
-  // ------------------------------------------------------------------
-  // Thresholds (everyone can view, admin can edit) and location (admin)
-  // ------------------------------------------------------------------
   function fillForm() {
     $("warningCm").value = Number(fromCm(settings.warning_threshold_cm).toFixed(unitDecimals() + 1));
     $("criticalCm").value = Number(fromCm(settings.critical_threshold_cm).toFixed(unitDecimals() + 1));
@@ -123,7 +116,6 @@
     e.preventDefault();
     if (!isAdmin) return;
 
-    // typed in the chosen unit -> converted to centimeters for the database
     const warning = round2(toCm(parseFloat($("warningCm").value)));
     const critical = round2(toCm(parseFloat($("criticalCm").value)));
     const name = $("locationName").value.trim();
@@ -161,9 +153,6 @@
     toast("Settings saved.", "success");
   }
 
-  // ------------------------------------------------------------------
-  // Start
-  // ------------------------------------------------------------------
   ["warningCm", "criticalCm"].forEach((id) => $(id).addEventListener("input", updatePreview));
   $("settingsForm").addEventListener("submit", save);
 

@@ -115,7 +115,7 @@ const Auth = {
     unitSelect.addEventListener("change", async () => {
       unitSelect.disabled = true;
       await Units.save(unitSelect.value, session.user.id);
-      location.reload();                       // apply the new unit on this page
+      location.reload();                      
     });
 
     const menuBtn = document.getElementById("menuBtn");

@@ -1,4 +1,3 @@
-// Chat assistant widget with saved conversations (history, new chat, rename, delete)
 (async function () {
   const PAGES = ["dashboard", "records", "settings", "users"];
   if (!PAGES.includes(document.body.dataset.page)) return;
@@ -52,7 +51,6 @@
   };
   const t = () => T[lang()] || T.en;
 
-  // ---------------------------------------------------------------- styles
   const style = document.createElement("style");
   style.textContent = `
     .cb-fab{position:fixed;right:20px;bottom:20px;z-index:80;width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;
@@ -97,7 +95,6 @@
   `;
   document.head.appendChild(style);
 
-  // ------------------------------------------------------------------ DOM
   const root = document.createElement("div");
   root.innerHTML = `
     <button class="cb-fab" id="cbFab" type="button" aria-label="Chat assistant"><i data-lucide="message-circle"></i></button>
@@ -127,9 +124,9 @@
   document.body.appendChild(root);
 
   const $ = (id) => document.getElementById(id);
-  let convId = null;            // the open conversation (null = a new chat that is not saved yet)
-  let convs = [];               // the saved conversations
-  let messages = [];            // the messages of the open conversation: { role, text }
+  let convId = null;            
+  let convs = [];               
+  let messages = [];            
   let busy = false;
   try { convId = sessionStorage.getItem(STORE_KEY) || null; } catch (e) { convId = null; }
   let loadedOnce = false;
@@ -179,7 +176,6 @@
     $("cbChips").classList.toggle("hidden", messages.length > 0);
   }
 
-  // -------------------------------------------------------- conversations
   async function loadMessages(id) {
     const { data, error } = await sb.from("chat_messages").select("role, content").eq("conversation_id", id).order("id", { ascending: true });
     if (error) { messages = []; return false; }
@@ -273,7 +269,6 @@
     renderList();
   }
 
-  // ----------------------------------------------------------------- send
   async function send(text) {
     text = (text || "").trim();
     if (!text || busy) return;
@@ -325,7 +320,6 @@
     }
   }
 
-  // --------------------------------------------------------------- events
   async function openPanel() {
     $("cbPanel").classList.remove("hidden");
     if (!loadedOnce) {

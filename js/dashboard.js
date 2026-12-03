@@ -7,23 +7,19 @@
   const RECENT_LIMIT = 8;
   const MAX_CHART_POINTS = 400;
 
-  // The unit shown on this page comes from the account of the user
   $("unitName").textContent = unitName();
   $("thLevel").textContent = `Water Level (${unitLabel()})`;
 
   const state = {
     settings: null,
-    recent: [],        // newest first
-    range: 1,          // chart range in hours
+    recent: [],       
+    range: 1,          
     chart: null,
     chartTimes: [],
     lastConn: null,
-    age: { seconds: null, at: 0 }     // seconds since the last reading, measured by the SERVER
+    age: { seconds: null, at: 0 }     
   };
 
-  // ------------------------------------------------------------------
-  // Data loading
-  // ------------------------------------------------------------------
   async function loadSettings() {
     const { data, error } = await sb.from("system_settings").select("*").eq("id", 1).single();
     if (error) throw error;
@@ -40,7 +36,6 @@
     state.recent = data;
   }
 
-  // Age of the last reading according to the SERVER clock (not the clock of this device)
   async function loadAge() {
     const { data, error } = await sb.rpc("reading_age_seconds");
     if (error) { console.error("Could not read the reading age:", error.message); return; }
@@ -52,7 +47,6 @@
     return state.age.seconds + (performance.now() - state.age.at) / 1000;
   }
 
-  // Time only for ranges up to 24 hours, date and time for the 7-day range
   function chartLabel(value) {
     if (state.range <= 24) return fmtTime(value);
     return new Intl.DateTimeFormat("en-PH", {
@@ -78,9 +72,6 @@
     $("chartEmpty").classList.toggle("hidden", data.length > 0);
   }
 
-  // ------------------------------------------------------------------
-  // Rendering
-  // ------------------------------------------------------------------
   function polar(pct, r) {
     const a = Math.PI * (1 - pct);
     return [100 + r * Math.cos(a), 100 - r * Math.sin(a)];
@@ -97,7 +88,6 @@
     $("thCritical").textContent = `Critical – Level 2: ${c} ${unitLabel()} and above`;
   }
 
-  // The gauge works in centimeters inside (only ratios matter). Only the labels use the chosen unit.
   function renderGauge(level) {
     const s = state.settings;
     const warn = Number(s.warning_threshold_cm);
@@ -136,7 +126,7 @@
     const s = state.settings;
     if (!s) return;
     const latest = state.recent[0] || null;
-    const level = latest ? Number(latest.water_level_cm) : null;      // centimeters
+    const level = latest ? Number(latest.water_level_cm) : null;      
     const status = latest ? latest.status : null;
     const key = status ? status.toLowerCase() : "none";
 
@@ -179,7 +169,6 @@
     lucide.createIcons();
   }
 
-  // Runs every second so the "x seconds ago" text and online/offline status stay accurate
   function renderConnection() {
     const s = state.settings;
     const age = currentAge();
@@ -228,9 +217,6 @@
     renderConnection();
   }
 
-  // ------------------------------------------------------------------
-  // Chart
-  // ------------------------------------------------------------------
   function buildChart() {
     Chart.defaults.color = "#8aa3c6";
     Chart.defaults.font.family = "Inter, system-ui, sans-serif";
@@ -295,13 +281,10 @@
     });
   }
 
-  // ------------------------------------------------------------------
-  // Realtime: new readings appear automatically, no page refresh
-  // ------------------------------------------------------------------
   function onNewReading(row) {
     if (state.recent.some((r) => r.id === row.id)) return;
     state.recent.unshift(row);
-    state.age = { seconds: 0, at: performance.now() };   // a reading has just arrived
+    state.age = { seconds: 0, at: performance.now() };  
     state.recent = state.recent.slice(0, RECENT_LIMIT);
     renderReading();
     renderRecent(true);
@@ -325,9 +308,6 @@
     window.addEventListener("pagehide", () => sb.removeChannel(channel));
   }
 
-  // ------------------------------------------------------------------
-  // Start
-  // ------------------------------------------------------------------
   function tickClock() { $("clock").textContent = fmtDateTime(new Date()); }
 
   async function refreshData() {
@@ -351,7 +331,6 @@
     toast("Could not load the dashboard: " + err.message, "error");
   }
 
-  // Update the chart's own labels when the language is switched
   window.addEventListener("langchange", () => {
     if (!state.chart) return;
     const c = state.chart;
@@ -365,7 +344,7 @@
   tickClock();
   setInterval(tickClock, 1000);
   setInterval(renderConnection, 1000);
-  setInterval(refreshData, 5000);      // backup in case a realtime message is missed
+  setInterval(refreshData, 5000);     
   setInterval(loadChart, 60000);
 
   document.addEventListener("visibilitychange", () => {

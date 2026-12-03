@@ -2,7 +2,6 @@
   const ctx = await Auth.initShell("users");
   if (!ctx) return;
 
-  // Only the admin may open this page (the database enforces this too)
   if (ctx.profile.role !== "admin") {
     location.replace("dashboard.html");
     return;
@@ -10,14 +9,14 @@
 
   const $ = (id) => document.getElementById(id);
   const state = {
-    view: "active",            // "active" or "archived"
+    view: "active",            
     page: 1,
     pageSize: 25,
     total: 0,
     filters: { search: "", date: "", notify: "all" },
     loading: false
   };
-  let pending = null;          // { id, name, email, activate }
+  let pending = null;         
 
   const todayPH = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
   const cols = () => (state.view === "archived" ? 7 : 8);
@@ -35,9 +34,6 @@
     return data || [];
   }
 
-  // ------------------------------------------------------------------
-  // Summary cards
-  // ------------------------------------------------------------------
   async function loadStats() {
     try {
       const none = { search: "", date: "", notify: "all" };
@@ -57,9 +53,6 @@
     }
   }
 
-  // ------------------------------------------------------------------
-  // Table
-  // ------------------------------------------------------------------
   function renderHead() {
     $("usersHead").innerHTML = state.view === "archived"
       ? "<tr><th>Name</th><th>Email</th><th>User ID</th><th>Registered</th><th>Archived on</th><th>Last login</th><th>Actions</th></tr>"
@@ -161,9 +154,6 @@
     }
   }
 
-  // ------------------------------------------------------------------
-  // Archive / activate
-  // ------------------------------------------------------------------
   function openModal(user) {
     pending = user;
     $("modalTitle").textContent = user.activate ? "Activate this account?" : "Archive this account?";
@@ -203,9 +193,6 @@
     await Promise.all([load(), loadStats()]);
   }
 
-  // ------------------------------------------------------------------
-  // Events
-  // ------------------------------------------------------------------
   $("viewSeg").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-view]");
     if (!b || b.dataset.view === state.view) return;

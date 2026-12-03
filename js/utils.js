@@ -64,7 +64,6 @@ function validatePassword(p) {
   return Object.values(PASSWORD_RULES).filter((r) => !r.test(p)).map((r) => r.text);
 }
 
-// 60 -> "1 minute", 120 -> "2 minutes", 90 -> "90 seconds"
 function fmtDuration(seconds) {
   const s = Number(seconds);
   if (s >= 60 && s % 60 === 0) {
@@ -74,9 +73,6 @@ function fmtDuration(seconds) {
   return `${s} seconds`;
 }
 
-// ---------------------------------------------------------------------
-// DISPLAY UNIT. Each user chooses one. The database ALWAYS stores centimeters (cm).
-// ---------------------------------------------------------------------
 const UNITS = {
   cm: { key: "cm", name: "centimeters", option: "Centimeters (cm)", label: "cm", perCm: 1,         decimals: 1, step: 0.1 },
   m:  { key: "m",  name: "meters",      option: "Meters (m)",       label: "m",  perCm: 0.01,      decimals: 3, step: 0.001 },
@@ -85,7 +81,6 @@ const UNITS = {
 };
 
 const Units = {
-  // starts from the last choice saved in this browser, then the account (profile) decides
   _key: (() => {
     try { const k = localStorage.getItem("garrita_unit"); return UNITS[k] ? k : "cm"; } catch (e) { return "cm"; }
   })(),
@@ -107,15 +102,14 @@ const Units = {
   }
 };
 
-const fromCm       = (cm) => Number(cm) * Units.get().perCm;        // database value -> value to show
-const toCm         = (value) => Number(value) / Units.get().perCm;  // value typed by the admin -> value for the database
-const unitLabel    = () => Units.get().label;                        // "ft"
-const unitName     = () => Units.get().name;                         // "feet"
+const fromCm       = (cm) => Number(cm) * Units.get().perCm;        
+const toCm         = (value) => Number(value) / Units.get().perCm;  
+const unitLabel    = () => Units.get().label;                        
+const unitName     = () => Units.get().name;                         
 const unitDecimals = () => Units.get().decimals;
 const unitStep     = () => Units.get().step;
 function fmtLevel(cm) { return fromCm(cm).toFixed(unitDecimals()); }
 
-// 60 -> "1 minute", 120 -> "2 minutes", 90 -> "90 seconds"
 function fmtDuration(seconds) {
   const s = Number(seconds);
   if (s >= 60 && s % 60 === 0) {
