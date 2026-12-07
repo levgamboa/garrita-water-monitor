@@ -16,9 +16,6 @@
     loading: false
   };
 
-  // ------------------------------------------------------------------
-  // Filters. Dates are interpreted in Philippine Time (UTC+8).
-  // ------------------------------------------------------------------
   const DAY_MS = 24 * 60 * 60 * 1000;
   const startOfDay = (d) => new Date(`${d}T00:00:00+08:00`);
 
@@ -28,8 +25,6 @@
     if (f.to)   q = q.lt("created_at", new Date(startOfDay(f.to).getTime() + DAY_MS).toISOString());
     if (f.status) q = q.eq("status", f.status);
 
-    // Search: a water level typed in the chosen unit, or a status word (like "warn").
-    // A level matches what the table DISPLAYS (rounded to the decimals of the unit).
     const s = f.search.trim();
     if (s) {
       const up = s.toUpperCase();
@@ -37,9 +32,9 @@
       if (statusWord) {
         q = q.eq("status", statusWord);
       } else if (/^\d+(\.\d+)?$/.test(s)) {
-        const v = Number(s);                                    // typed in the display unit
+        const v = Number(s);                                    
         const typedDecimals = (s.split(".")[1] || "").length;
-        const shown = unitDecimals();                           // decimals shown in the table
+        const shown = unitDecimals();                           
         const step = typedDecimals >= shown ? Math.pow(10, -shown) : Math.pow(10, -typedDecimals);
         const half = Math.pow(10, -shown) / 2;
         q = q.gte("water_level_cm", +toCm(v - half).toFixed(4))
@@ -57,9 +52,6 @@
       (up.length >= 3 && ["NORMAL", "WARNING", "CRITICAL"].some((x) => x.startsWith(up)));
   }
 
-  // ------------------------------------------------------------------
-  // Load one page of the table
-  // ------------------------------------------------------------------
   async function load() {
     if (state.loading) return;
     state.loading = true;
@@ -136,9 +128,11 @@
   const PAGE = 1000;                  // at most 1000 rows per request
   const PARALLEL = 5;                 // requests made at the same time
   const MAX_EXPORT_ROWS = 400000;
+  const WEEK_STARTS_ON = 1;           // 1 = the week starts on Monday, 0 = on Sunday
   const MONTHS = ["January", "February", "March", "April", "May", "June",
                   "July", "August", "September", "October", "November", "December"];
-  const exp = { mode: "day", format: "xlsx", busy: false, token: 0 };
+  const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const exp = { mode: "day", format: "xlsx", busy: false, token: 0, weekStart: null, cal: { y: 0, m: 0 } };
 
   const pad = (n) => String(n).padStart(2, "0");
   const phStart = (ymd) => new Date(`${ymd}T00:00:00+08:00`);
@@ -154,6 +148,12 @@
     return new Intl.DateTimeFormat("en-PH", { timeZone: "UTC", ...opts }).format(new Date(`${ymd}T00:00:00Z`));
   }
 
+  // The first day of the week that contains this date
+  function weekStartOf(ymd) {
+    const dow = new Date(`${ymd}T00:00:00Z`).getUTCDay();      // 0 = Sunday
+    return addDays(ymd, -((dow - WEEK_STARTS_ON + 7) % 7));
+  }
+
   function getPeriod() {
     if (exp.mode === "day") {
       const d = $("expDate").value;
@@ -164,14 +164,12 @@
       };
     }
     if (exp.mode === "week") {
-      const d = $("expWeekDate").value;
-      if (!d) return null;
-      const dow = new Date(`${d}T00:00:00Z`).getUTCDay();        // 0 = Sunday
-      const monday = addDays(d, -((dow + 6) % 7));
-      const sunday = addDays(monday, 6);
+      const start = exp.weekStart;
+      if (!start) return null;
+      const end = addDays(start, 6);
       return {
-        from: phStart(monday), to: phStart(addDays(monday, 7)), name: "Weekly", fileKey: `${monday}_to_${sunday}`,
-        label: `${fmtYmd(monday, { month: "short", day: "numeric" })} to ${fmtYmd(sunday, { month: "short", day: "numeric", year: "numeric" })} (Monday to Sunday)`
+        from: phStart(start), to: phStart(addDays(start, 7)), name: "Weekly", fileKey: `${start}_to_${end}`,
+        label: `${fmtYmd(start, { weekday: "long", month: "short", day: "numeric" })} to ${fmtYmd(end, { weekday: "long", month: "short", day: "numeric", year: "numeric" })}`
       };
     }
     const y = Number($("expYear").value);
@@ -216,6 +214,47 @@
     $("expWeekHint").textContent = p ? p.label : "";
   }
 
+  // ---- Week picker: a calendar where a whole week is selected with one click ----
+  function renderCalendar() {
+    const { y, m } = exp.cal;
+    const today = todayYmd();
+    const ty = Number(today.slice(0, 4));
+    const tm = Number(today.slice(5, 7));
+
+    $("calTitle").textContent = `${MONTHS[m - 1]} ${y}`;
+    $("calNext").disabled = y > ty || (y === ty && m >= tm);       // no future months
+
+    let html = `<div class="cal-dow">` +
+      Array.from({ length: 7 }, (_, i) => `<span>${WEEKDAYS[(WEEK_STARTS_ON + i) % 7]}</span>`).join("") + `</div>`;
+
+    let weekStart = weekStartOf(`${y}-${pad(m)}-01`);
+    for (let guard = 0; guard < 6; guard++) {
+      const disabled = weekStart > today;                           // a week that has not started yet
+      const selected = weekStart === exp.weekStart;
+      let cells = "";
+      for (let i = 0; i < 7; i++) {
+        const d = addDays(weekStart, i);
+        const inMonth = Number(d.slice(5, 7)) === m;
+        cells += `<span class="cal-day${inMonth ? "" : " out"}${d === today ? " today" : ""}">${Number(d.slice(8, 10))}</span>`;
+      }
+      html += `<button type="button" class="cal-week${selected ? " selected" : ""}" data-start="${weekStart}" ${disabled ? "disabled" : ""} aria-label="Week starting ${weekStart}">${cells}</button>`;
+      weekStart = addDays(weekStart, 7);
+      if (Number(weekStart.slice(5, 7)) !== m) break;               // the next week is already in the next month
+    }
+    $("calGrid").innerHTML = html;
+  }
+
+  function selectWeek(start, moveCalendar) {
+    exp.weekStart = start;
+    if (moveCalendar) {
+      const mid = addDays(start, 3);
+      exp.cal = { y: Number(mid.slice(0, 4)), m: Number(mid.slice(5, 7)) };
+    }
+    renderCalendar();
+    updateWeekHint();
+    refreshSummary();
+  }
+
   function setMode(mode) {
     exp.mode = mode;
     document.querySelectorAll("#expMode button").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
@@ -224,8 +263,9 @@
     $("expMonthBox").classList.toggle("hidden", mode !== "month");
     $("expPickTitle").textContent =
       mode === "day" ? "2. Choose the day"
-      : mode === "week" ? "2. Choose the week (pick any day in that week)"
+      : mode === "week" ? "2. Choose the week (click the week you want)"
       : "2. Choose the month";
+    if (mode === "week") renderCalendar();
     updateWeekHint();
     refreshSummary();
   }
@@ -404,13 +444,14 @@
     const thisMonth = Number(today.slice(5, 7));
 
     $("expDate").max = today;
-    $("expWeekDate").max = today;
     $("expDate").value = today;
-    $("expWeekDate").value = today;
     $("expMonth").innerHTML = MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("");
     $("expYear").innerHTML = Array.from({ length: 6 }, (_, k) => `<option value="${thisYear - k}">${thisYear - k}</option>`).join("");
     $("expMonth").value = String(thisMonth);
     $("expYear").value = String(thisYear);
+
+    exp.weekStart = weekStartOf(today);                  // the current week is selected at the start
+    exp.cal = { y: thisYear, m: thisMonth };
 
     $("exportBtn").classList.remove("hidden");
     $("exportBtn").addEventListener("click", () => {
@@ -431,19 +472,36 @@
       document.querySelectorAll("#expFormat button").forEach((x) => x.classList.toggle("active", x === b));
     });
 
-    ["expDate", "expWeekDate", "expMonth", "expYear"].forEach((id) =>
-      $(id).addEventListener("change", () => { updateWeekHint(); refreshSummary(); })
+    ["expDate", "expMonth", "expYear"].forEach((id) =>
+      $(id).addEventListener("change", () => refreshSummary())
     );
+
+    // week picker
+    $("calGrid").addEventListener("click", (e) => {
+      const row = e.target.closest(".cal-week");
+      if (row && !row.disabled && !exp.busy) selectWeek(row.dataset.start, false);
+    });
+    $("calPrev").addEventListener("click", () => {
+      let { y, m } = exp.cal;
+      m--; if (m < 1) { m = 12; y--; }
+      exp.cal = { y, m };
+      renderCalendar();
+    });
+    $("calNext").addEventListener("click", () => {
+      let { y, m } = exp.cal;
+      m++; if (m > 12) { m = 1; y++; }
+      exp.cal = { y, m };
+      renderCalendar();
+    });
+    $("wkThis").addEventListener("click", () => { if (!exp.busy) selectWeek(weekStartOf(todayYmd()), true); });
+    $("wkLast").addEventListener("click", () => { if (!exp.busy) selectWeek(weekStartOf(addDays(todayYmd(), -7)), true); });
 
     $("expGo").addEventListener("click", runExport);
     $("expCancel").addEventListener("click", () => { if (!exp.busy) hideExport(); });
     $("exportModal").addEventListener("click", (e) => { if (e.target === $("exportModal") && !exp.busy) hideExport(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !exp.busy) hideExport(); });
   }
-
-  // ------------------------------------------------------------------
-  // Events
-  // ------------------------------------------------------------------
+  
   function readFilters() {
     const f = {
       from: $("fFrom").value,
@@ -492,7 +550,6 @@
     load();
   });
 
-  // Refresh page 1 automatically when a new reading arrives (only when no filters are used)
   sb.channel("records-live")
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "readings" }, () => {
       const f = state.filters;

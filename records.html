@@ -106,7 +106,18 @@
         <input class="plain" type="date" id="expDate" aria-label="Day" />
       </div>
       <div id="expWeek" class="hidden">
-        <div class="exp-row"><input class="plain" type="date" id="expWeekDate" aria-label="Any day in the week" /></div>
+        <div class="week-quick">
+          <button type="button" class="btn btn-ghost btn-sm" id="wkThis">This week</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="wkLast">Last week</button>
+        </div>
+        <div class="cal">
+          <div class="cal-head">
+            <button type="button" class="icon-btn" id="calPrev" aria-label="Previous month"><i data-lucide="chevron-left"></i></button>
+            <strong id="calTitle"></strong>
+            <button type="button" class="icon-btn" id="calNext" aria-label="Next month"><i data-lucide="chevron-right"></i></button>
+          </div>
+          <div id="calGrid"></div>
+        </div>
         <p class="help" id="expWeekHint"></p>
       </div>
       <div id="expMonthBox" class="exp-row hidden">

@@ -257,7 +257,20 @@
     "centimeters": "sentimetro",
     "meters": "metro",
     "feet": "talampakan",
-    "inches": "pulgada"
+    "inches": "pulgada",
+
+        "This week": "Ngayong linggo",
+    "Last week": "Nakaraang linggo",
+    "2. Choose the week (click the week you want)": "2. Piliin ang linggo (i-click ang linggong gusto mo)",
+    "Previous month": "Nakaraang buwan",
+    "Next month": "Susunod na buwan",
+    "Mon": "Lun",
+    "Tue": "Mar",
+    "Wed": "Miy",
+    "Thu": "Huw",
+    "Fri": "Biy",
+    "Sat": "Sab",
+    "Sun": "Lin"
   };
 
   const PREFIXES = [
