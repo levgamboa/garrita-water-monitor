@@ -88,10 +88,12 @@
   }
 
   async function loadInfo() {
-    const ms = Number(settings.reading_interval_ms) || Number(settings.reading_interval_seconds) * 1000;
-    $("infoInterval").textContent = fmtInterval(Number(settings.reading_interval_ms) || READING_INTERVAL_MS);$("infoInterval").textContent = ms % 1000 === 0
-      ? `Every ${ms} ms (${ms / 1000} second${ms === 1000 ? "" : "s"})`
-      : `Every ${ms} ms`;
+    const INTERVAL_MS = 1000;
+    const secs = INTERVAL_MS / 1000;
+    const text = INTERVAL_MS >= 1000 && INTERVAL_MS % 1000 === 0
+      ? `Every ${secs} second${secs === 1 ? "" : "s"} (${INTERVAL_MS} ms)`
+      : `Every ${INTERVAL_MS} ms`;
+    $("infoInterval").textContent = text;
 
     sb.from("readings").select("created_at").order("created_at", { ascending: false }).limit(21).then(({ data }) => {
       if (!data || data.length < 6) return;
@@ -100,9 +102,10 @@
       gaps.sort((a, b) => a - b);
       const median = gaps[Math.floor(gaps.length / 2)];
       if (median > 0 && median < 3600000) {
-        $("infoInterval").textContent += ` · measured: about ${Math.round(median).toLocaleString("en-US")} ms`;
+        $("infoInterval").textContent = `${text} · measured: about ${Math.round(median).toLocaleString("en-US")} ms`;
       }
     });
+
     $("infoOffline").textContent = `${fmtDuration(settings.offline_after_seconds)} without a reading`;
     $("infoUpdated").textContent = fmtDateTime(settings.updated_at);
 
