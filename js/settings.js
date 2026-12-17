@@ -4,6 +4,16 @@
 
   const $ = (id) => document.getElementById(id);
   const isAdmin = ctx.profile.role === "admin";
+    // Must be the same as uploadIntervalMs in the ESP32 sketch (1000 = 1 second)
+  const READING_INTERVAL_MS = 1000;
+
+  function fmtInterval(ms) {
+    if (ms >= 1000 && ms % 1000 === 0) {
+      const s = ms / 1000;
+      return `Every ${s} second${s === 1 ? "" : "s"} (${ms} ms)`;
+    }
+    return `Every ${ms} ms`;
+  }
   let settings = null;
 
   $("lblWarn").textContent = `Warning – Level 1 starts at (${unitLabel()})`;
@@ -79,7 +89,7 @@
 
   async function loadInfo() {
     const ms = Number(settings.reading_interval_ms) || Number(settings.reading_interval_seconds) * 1000;
-    $("infoInterval").textContent = ms % 1000 === 0
+    $("infoInterval").textContent = fmtInterval(Number(settings.reading_interval_ms) || READING_INTERVAL_MS);$("infoInterval").textContent = ms % 1000 === 0
       ? `Every ${ms} ms (${ms / 1000} second${ms === 1000 ? "" : "s"})`
       : `Every ${ms} ms`;
 
