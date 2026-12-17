@@ -351,6 +351,8 @@
       (m) => `I-aarchive nito ang account ni ${m[1]} (${m[2]}). Hindi na siya makakapag-login o makakatanggap ng email alerts hanggang i-activate mo ulit ang account.`],
     [/^This will activate the account of (.+) \((.*)\)\. They will be able to log in again\.$/,
       (m) => `Ia-activate nito ang account ni ${m[1]} (${m[2]}). Makakapag-login na siya ulit.`],
+    [/^Every (\d+) ms(?: \((\d+) seconds?\))?(?: · measured: about ([\d,]+) ms)?$/,
+      (m) => `Bawat ${m[1]} ms` + (m[2] ? ` (${m[2]} segundo)` : "") + (m[3] ? ` · nasukat: mga ${m[3]} ms` : "")],
   ];
 
   let lang = "en";

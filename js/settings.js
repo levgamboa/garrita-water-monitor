@@ -78,7 +78,21 @@
   }
 
   async function loadInfo() {
-    $("infoInterval").textContent = `Every ${settings.reading_interval_seconds} seconds`;
+    const ms = Number(settings.reading_interval_ms) || Number(settings.reading_interval_seconds) * 1000;
+    $("infoInterval").textContent = ms % 1000 === 0
+      ? `Every ${ms} ms (${ms / 1000} second${ms === 1000 ? "" : "s"})`
+      : `Every ${ms} ms`;
+
+    sb.from("readings").select("created_at").order("created_at", { ascending: false }).limit(21).then(({ data }) => {
+      if (!data || data.length < 6) return;
+      const gaps = [];
+      for (let i = 0; i < data.length - 1; i++) gaps.push(new Date(data[i].created_at) - new Date(data[i + 1].created_at));
+      gaps.sort((a, b) => a - b);
+      const median = gaps[Math.floor(gaps.length / 2)];
+      if (median > 0 && median < 3600000) {
+        $("infoInterval").textContent += ` · measured: about ${Math.round(median).toLocaleString("en-US")} ms`;
+      }
+    });
     $("infoOffline").textContent = `${fmtDuration(settings.offline_after_seconds)} without a reading`;
     $("infoUpdated").textContent = fmtDateTime(settings.updated_at);
 
